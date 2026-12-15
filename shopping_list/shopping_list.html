@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WiFi Radar Shopping List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0f172a; --ink-2: #334155; --muted: #64748b; --line: #e2e8f0; --tint: #f8fafc;
+  --blue: #2a78d6; --blue-d: #1e3a8a; --blue-50: #eff6ff;
+  --green: #1baf7a; --green-d: #065f46; --green-50: #ecfdf5;
+  --orange: #eb6834; --orange-d: #9a3412; --orange-50: #fff7ed;
+  --red: #d03b3b; --red-50: #fef2f2; --navy: #0b1220;
+}
+@page { size: A4; margin: 12mm 13mm 13mm 13mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink-2); font: 400 9.2pt/1.38 Inter, "Noto Sans", sans-serif; }
+h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; color: var(--ink); margin: 0; line-height: 1.15; }
+svg { font-family: Inter, "Noto Sans", sans-serif; }
+
+/* header */
+.head { background: var(--navy); color: #e2e8f0; border-radius: 4mm; padding: 5mm 7mm; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; }
+.head h1 { color: #fff; font-size: 23pt; letter-spacing: -0.3px; }
+.head .eyebrow { font: 700 7.5pt Inter, sans-serif; letter-spacing: 1.6px; text-transform: uppercase; color: #7dd3fc; margin-bottom: 1.5mm; }
+.head p { margin: 1.5mm 0 0; color: #cbd5e1; font-size: 9.5pt; }
+.head .total { text-align: right; white-space: nowrap; }
+.head .total b { display: block; font: 700 22pt "Space Grotesk", Inter, sans-serif; color: #fff; }
+.head .total span { font-size: 8.5pt; color: #94a3b8; }
+
+/* section labels */
+.sec { display: flex; align-items: center; gap: 3mm; margin: 5mm 0 2.6mm; }
+.sec .tag { font: 800 7.8pt Inter, sans-serif; letter-spacing: 1.4px; text-transform: uppercase; padding: 1.2mm 2.8mm; border-radius: 99px; }
+.sec h2 { font-size: 13pt; }
+.sec .note { margin-left: auto; color: var(--muted); font-size: 8.5pt; }
+.must .tag { background: var(--blue); color: #fff; }
+.rec .tag { background: var(--green); color: #fff; }
+.case .tag { background: var(--orange); color: #fff; }
+.no .tag { background: var(--red); color: #fff; }
+
+/* item cards */
+.item { display: grid; grid-template-columns: 60mm 1fr; gap: 5mm; border: 0.3mm solid var(--line); border-radius: 3.5mm; padding: 3.2mm 4mm; margin-bottom: 3mm; break-inside: avoid; }
+.must .item { border-left: 1.6mm solid var(--blue); }
+.rec .item { border-left: 1.6mm solid var(--green); }
+.case .item { border-left: 1.6mm solid var(--orange); }
+.pic { border-radius: 2.5mm; overflow: hidden; background: var(--tint); display: flex; align-items: center; justify-content: center; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic.contain img { object-fit: contain; }
+.pic.h44 { height: 40mm; } .pic.h38 { height: 38mm; } .pic.h32 { height: 32mm; }
+.pic.drawing { background: #f1f5f9; padding: 1mm; }
+.pic.drawing svg { width: 100%; height: 100%; }
+.twin { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+.twin figure { margin: 0; }
+.twin figcaption { font-size: 7.8pt; color: var(--muted); text-align: center; margin-top: 1mm; line-height: 1.25; }
+.twin figcaption b { color: var(--ink); }
+.caption { font-size: 7.5pt; color: var(--muted); margin-top: 1.2mm; text-align: center; }
+
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
+.top h3 { font-size: 13pt; }
+.box { width: 4.2mm; height: 4.2mm; border: 0.45mm solid var(--ink-2); border-radius: 0.8mm; display: inline-block; vertical-align: -0.6mm; margin-right: 2mm; }
+.price { font: 700 13pt "Space Grotesk", Inter, sans-serif; color: var(--ink); white-space: nowrap; }
+.price small { font: 500 7.5pt Inter, sans-serif; color: var(--muted); }
+.ask { margin: 1.6mm 0 1.8mm; background: var(--blue-50); border-radius: 2mm; padding: 2mm 3mm; color: var(--blue-d); }
+.rec .ask { background: var(--green-50); color: var(--green-d); }
+.case .ask { background: var(--orange-50); color: var(--orange-d); }
+.ask b { font-weight: 700; }
+.why { margin: 0 0 1.6mm; }
+.checks { margin: 0; padding: 0; list-style: none; }
+.checks li { position: relative; padding-left: 5mm; margin: 0.6mm 0; }
+.checks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 800; }
+.checks li.warn::before { content: "!"; color: var(--orange); left: 1mm; }
+.label { font: 700 7.4pt Inter, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5mm; }
+
+/* compact items on page 2 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.mini { border: 0.3mm solid var(--line); border-radius: 3.5mm; padding: 3.5mm; break-inside: avoid; }
+.rec .mini { border-top: 1.4mm solid var(--green); }
+.case .mini { border-top: 1.4mm solid var(--orange); }
+.mini .pic { margin-bottom: 2.5mm; }
+.mini h3 { font-size: 10.6pt; }
+.mini .price { font-size: 11.5pt; }
+.mini p { margin: 1.5mm 0 0; }
+
+.nolist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm 4mm; margin: 0; padding: 3.5mm 4mm; list-style: none; background: var(--red-50); border-radius: 3mm; }
+.nolist li { padding-left: 5mm; position: relative; color: var(--ink-2); }
+.nolist li::before { content: "✗"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
+
+table.sum { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+table.sum td { padding: 1.8mm 2mm; border-bottom: 0.3mm solid var(--line); }
+table.sum td.n { text-align: right; font-weight: 700; color: var(--ink); white-space: nowrap; }
+table.sum tr.t td { border-bottom: none; border-top: 0.5mm solid var(--ink); font-weight: 800; color: var(--ink); font-size: 10.5pt; }
+
+.page2 { break-before: page; }
+.credits { margin-top: 5mm; font-size: 6.8pt; line-height: 1.35; color: #94a3b8; border-top: 0.3mm solid var(--line); padding-top: 2mm; }
+.credits b { color: var(--muted); }
+.pic.h22 { height: 22mm; } .pic.h26 { height: 26mm; }
+.alt { margin: 1.6mm 0 0; font-size: 8pt; color: var(--muted); }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 0.85em; background: #f1f5f9; padding: 0 3px; border-radius: 3px; }
+.have .tag { background: var(--blue-d); color: #fff; }
+.havelist { margin: 0; padding: 3mm 4mm; list-style: none; background: var(--blue-50); border-radius: 3mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm 4mm; }
+.havelist li { padding-left: 5mm; position: relative; }
+.havelist li::before { content: "✓"; position: absolute; left: 0; color: var(--blue); font-weight: 800; }
+.nolist { grid-template-columns: repeat(3, 1fr); }
+body { font-size: 8.8pt; line-height: 1.33; }
+.item { padding: 2.6mm 3.6mm; margin-bottom: 2.4mm; }
+.pic.h18 { height: 18mm; }
+.checks li { margin: 0.4mm 0; }
+.ask { margin: 1.2mm 0 1.4mm; padding: 1.6mm 2.6mm; }
+.why { margin: 0 0 1.2mm; }
+.sec { margin: 3.6mm 0 2.2mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<header class="head">
+  <div>
+    <div class="eyebrow">WiFi Radar · Dr. Fatma's project</div>
+    <h1>Shopping list</h1>
+    <p>Show this to the shop and tick each box as you buy. Real prices and stock checked online on 30 Nov 2026.</p>
+  </div>
+  <div class="total"><b>≈ 370 EGP</b><span>must-buy parts (+50 if you need the adapter)</span></div>
+</header>
+
+<div class="must">
+  <div class="sec"><span class="tag">Must buy</span><h2>The radar needs only a board and a cable</h2><span class="note">No soldering, no wires, no sensors</span></div>
+
+  <!-- 1. ESP32 -->
+  <div class="item">
+    <div>
+      <div class="twin">
+        <figure><div class="pic h32 contain" style="background:#fff"><img src="photos/esp32_top.jpg" alt="ESP32 30-pin development board, angled view"></div></figure>
+        <figure><div class="pic h32 contain" style="background:#fff"><img src="photos/esp32_front.jpg" alt="ESP32 30-pin development board, top view with EN and BOOT buttons"></div></figure>
+      </div>
+      <div class="caption">Real shop photos (Future Electronics Egypt). About 52 × 28 mm.<br>The silver metal can is the ESP-WROOM-32 radio module.</div>
+    </div>
+    <div>
+      <div class="top"><h3><span class="box"></span>1 · ESP32 development board, 30 pins</h3><div class="price">290 <small>EGP</small></div></div>
+      <div class="ask"><b>Ask for:</b> “<b>ESP32 DevKit, 30-pin</b>, with the <b>ESP-WROOM-32</b> module” · in stock at <b>Future Electronics Egypt</b> (store.fut-electronics.com → “ESP32 Development Board 30 pin”)</div>
+      <p class="why">The whole sensor. It runs the free ESPectre firmware, measures the Wi-Fi signal and sends the motion score to your laptop.</p>
+      <div class="label">Check at the shop</div>
+      <ul class="checks">
+        <li>The metal can says <b>ESP-WROOM-32</b> (or ESP32-WROOM-32E), and there are two small buttons, <b>EN</b> and <b>BOOT</b></li>
+        <li class="warn"><b>Look at its USB port.</b> The listing says USB-C but its photo shows micro-USB, so buy cable no. 2 to match the board you actually get</li>
+        <li>The small square chip next to the USB port is <b>CP2102</b> or <b>CH340</b>: both work (CH340 → run <code>sudo apt remove brltty</code>)</li>
+        <li class="warn">Not an <b>ESP8266 / NodeMCU</b> (175 EGP, looks similar). It is <b>not supported</b></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 2. Cable -->
+  <div class="item">
+    <div>
+      <div class="pic h26"><img src="photos/cable_usbc.jpg" alt="USB-A to USB-C data cable" style="object-position:50% 60%"></div>
+      <div class="twin" style="margin-top:1.5mm">
+        <figure><div class="pic h18"><img src="photos/micro_usb.jpg" alt="Micro-USB plug"></div><figcaption><b>Micro-USB</b>: flat, slanted sides</figcaption></figure>
+        <figure><div class="pic h18"><img src="photos/usb_c.jpg" alt="USB-C plug"></div><figcaption><b>USB-C</b>: oval, fits both ways</figcaption></figure>
+      </div>
+    </div>
+    <div>
+      <div class="top"><h3><span class="box"></span>2 · USB <u>data</u> cable, USB-A → board's plug</h3><div class="price">30–80 <small>EGP</small></div></div>
+      <div class="ask"><b>Ask for:</b> “a USB <b>data</b> cable, 1 m, normal USB (A) to <b>micro-USB</b>” or “… to <b>USB-C</b>”, to match the board (part 1)</div>
+      <p class="why">Connects the board to the laptop: once to install the firmware from Chrome, then for power.</p>
+      <div class="label">Where (in stock 30 Nov)</div>
+      <ul class="checks">
+        <li><b>USB-C:</b> Future Electronics “USB-Type C cable”, 1 m, 3 A: <b>80 EGP</b> (top photo), handy if you order the board there</li>
+        <li><b>Either plug:</b> Makers Electronics “K-150 Micro &amp; Type-C USB to USB Data Cable 1 m”: <b>30 EGP</b> (pick the plug), or any phone-accessories shop</li>
+        <li class="warn"><b>Data, not charge-only:</b> ask them to test it by moving a file to a phone. With a charge-only cable the laptop never sees the board</li>
+        <li class="warn">Avoid <b>USB-C ↔ USB-C</b> cables: many cheap ESP32 boards don't power up on them. A normal USB-A end always works</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. Adapter -->
+  <div class="item">
+    <div>
+      <div class="pic h26"><img src="photos/otg_adapter.jpg" alt="Small USB-C male to USB-A female adapter"></div>
+      <div class="caption">Free photo of a typical USB-C → USB-A adapter (OTG).</div>
+    </div>
+    <div>
+      <div class="top"><h3><span class="box"></span>3 · USB-C → USB-A adapter <span style="font-weight:500;color:var(--muted);font-size:10pt">(only if needed)</span></h3><div class="price">0–50 <small>EGP</small></div></div>
+      <div class="ask"><b>Why:</b> your <b>Dell Precision 5560 has only USB-C ports</b>, while cable no. 2 has a rectangular USB-A end.</div>
+      <ul class="checks">
+        <li>Many Dell 5560s came with a small <b>Dell USB-C → USB-A + HDMI adapter</b> in the box. If you have it, <b>skip this</b></li>
+        <li>Otherwise: Makers Electronics “<b>ONTEN 9130T OTG Male USB Type-C to Female USB 3.0</b>”, <b>50 EGP</b> (in stock)</li>
+        <li>It also lets you plug in USB sticks: useful on demo day</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ PAGE 2 ============================ -->
+<div class="page2 rec">
+  <div class="sec" style="margin-top:0"><span class="tag">Recommended</span><h2>Demo-day insurance</h2><span class="note">buy only what you don't already own</span></div>
+  <div class="grid2" style="grid-template-columns: 1fr 1fr 1fr;">
+    <div class="mini">
+      <div class="pic h32 contain" style="background:#fff"><img src="photos/charger.jpg" alt="Black dual-port USB wall charger"></div>
+      <div class="top"><h3><span class="box"></span>5 V USB charger</h3><div class="price">0 / 250</div></div>
+      <p>Powers the board <b>3–8 m from the phone</b> (or behind a wall) without the laptop. <b>Any phone charger you own works (0 EGP).</b> Future Electronics: 28 W dual USB charger, 250 EGP. A power bank also works but is pricey new (1,450 EGP at Makers): use one you own.</p>
+    </div>
+    <div class="mini">
+      <div class="pic h32"><img src="photos/cable_usbc.jpg" alt="Spare data cable" style="object-position:50% 60%"></div>
+      <div class="top"><h3><span class="box"></span>Spare data cable</h3><div class="price">30</div></div>
+      <p>Cables are the most common failure on demo day. A second K-150 cable (Makers, 30 EGP) is the cheapest insurance on this page.</p>
+    </div>
+    <div class="mini">
+      <div class="pic h32 contain" style="background:#fff"><img src="photos/esp32_s3.jpg" alt="ESP32-S3 development board with two USB-C ports"></div>
+      <div class="top"><h3><span class="box"></span>Backup board</h3><div class="price">290 / 490</div></div>
+      <p>Only if board 1 is dead or sold out: a second identical ESP32 (290), or this <b>ESP32-S3-1N16R8</b> (Future, 490 EGP, USB-C). ESPectre and the app support both; nothing changes.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="have">
+  <div class="sec"><span class="tag">Already have</span><h2>Nothing to buy for these</h2></div>
+  <ul class="havelist">
+    <li><b>Your phone</b>: the Wi-Fi source. Hotspot on <b>2.4 GHz</b> (iPhone: “Maximize Compatibility”)</li>
+    <li><b>Your laptop</b>: runs the app. Chrome is installed (needed for flashing)</li>
+    <li><b>The software</b>: ESPectre (free, from the browser) + the WiFi Radar app in this folder</li>
+  </ul>
+</div>
+
+<div class="no">
+  <div class="sec"><span class="tag">Don't buy</span><h2>The shop may suggest these. You don't need them</h2></div>
+  <ul class="nolist">
+    <li>A second ESP32 as “transmitter” (the phone is the transmitter)</li>
+    <li>ESP8266 / NodeMCU (not supported)</li>
+    <li>External antenna</li>
+    <li>Breadboard, jumper wires</li>
+    <li>PIR or radar sensor modules</li>
+    <li>Soldering iron</li>
+    <li>Any camera</li>
+    <li>A Wi-Fi router</li>
+    <li>ESP32-C6 (works, but fewer options)</li>
+  </ul>
+</div>
+
+<div class="sec"><span class="tag" style="background:var(--ink);color:#fff">Total</span><h2>Budget</h2></div>
+<table class="sum">
+  <tr><td>Must buy: ESP32 board (290) + data cable (30–80)</td><td class="n">≈ 320–370 EGP</td></tr>
+  <tr><td>Only if you lack the Dell adapter: USB-C → USB-A adapter</td><td class="n">+ 50 EGP</td></tr>
+  <tr><td>Recommended: spare cable (charger: use your phone's)</td><td class="n">+ 30 EGP</td></tr>
+  <tr class="t"><td>Typical total</td><td class="n">≈ 400 EGP</td></tr>
+</table>
+<p style="margin:2mm 0 0; color:var(--muted); font-size:8.1pt">Prices from the shops' websites on 30 Nov 2026; they change often. Downtown Cairo electronics shops (around Bab El-Louk) usually stock the board and cables too. Other board prices that day: Makers Electronics 280 (sold out), MTM Electronic 280, Tech-Hub EG 350, Amazon.eg 500. Emergency only: your SmartEye ESP32-CAM is also a classic ESP32 that ESPectre supports. It is untested here, and flashing it would erase SmartEye's firmware.</p>
+<div class="credits">
+  <b>Photo credits:</b>
+  ESP32 board, USB-C cable, charger and ESP32-S3: product photos from Future Electronics Egypt (store.fut-electronics.com), shown so you can recognise the exact items ·
+  Micro-USB plug: Andrej A Antonov (Wikimedia Commons), CC BY-SA 3.0, cropped ·
+  USB-C plug: Chenspec (Wikimedia Commons), CC BY-SA 4.0 ·
+  USB-C OTG adapter: Fructibus (Wikimedia Commons), CC0.
+  
+</div>
+</body>
+</html>

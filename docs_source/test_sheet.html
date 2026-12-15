@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WiFi Radar: Remaining Tests</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../report_source/style.css">
+<link rel="stylesheet" href="docs.css">
+<style>
+  h2 { font-size: 16pt; margin: 12px 0 8px; }
+  .sec-note { font-size: 8.6pt; color: var(--muted); margin: -4px 0 8px; }
+</style>
+</head>
+<body>
+
+<div class="doc-head">
+  <div class="kicker">WiFi Radar · remaining tests · print, fill in by hand</div>
+  <h1>Tests still to <span>do</span></h1>
+  <p>20 tests in 6 groups, about 2.5 hours in total, split between teammates. Write the numbers on the sheet; they go into the report's results chapter afterwards.</p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h4>Groups</h4>
+    <table class="compact">
+      <tr><th>Group</th><th>Where</th><th class="num">Time</th><th>Who</th></tr>
+      <tr><td>W · Windows laptop</td><td>any Windows PC</td><td class="num">30 min</td><td><span class="blank"></span></td></tr>
+      <tr><td>L · Clean Linux install</td><td>another Linux PC</td><td class="num">15 min</td><td><span class="blank"></span></td></tr>
+      <tr><td>H · Range and walls</td><td>home / corridor</td><td class="num">30 min</td><td><span class="blank"></span></td></tr>
+      <tr><td>E · New room profile</td><td>the classroom</td><td class="num">20 min</td><td><span class="blank"></span></td></tr>
+      <tr><td>C · Classroom + rehearsal</td><td>the classroom</td><td class="num">45 min</td><td><span class="blank"></span></td></tr>
+      <tr><td>T · Telegram on demo day</td><td>demo phone</td><td class="num">10 min</td><td><span class="blank"></span></td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Before any board test</h4>
+    <ul class="mini">
+      <li>Phone hotspot ON, <b>2.4 GHz</b>; board powered; laptop on the <b>same</b> hotspot.</li>
+      <li>No espectre.dev tab open (the board allows 2 viewers).</li>
+      <li>Start from the menu (<code>START_WINDOWS.bat</code> / <code>./start_linux.sh</code>). Option 2 = demo timers.</li>
+      <li>Every session is logged in <code>logs/</code>: write the <b>time</b> of each test so the log can be found later.</li>
+      <li>Pass = the "Expected" column happened. Otherwise Fail + a note: a documented failure is a valid result.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>W · Windows laptop <span class="sec-note">(the Windows support was written but never run on Windows)</span></h2>
+
+<div class="sheet"><div class="sheet-h"><span class="id">W1</span><h4>Setup from the zip</h4><span class="time">10 min · needs internet</span></div>
+  <div class="row"><b>Steps</b><span>Install Python 3.12 (tick "Add to PATH"). Extract the zip to Documents. Double-click <code>SETUP_WINDOWS.bat</code>.</span></div>
+  <div class="row"><b>Expected</b><span>ends with <b>READY</b>; "36 passed"; no [FAIL]</span></div>
+  <div class="row"><b>Result</b><span>Windows version <span class="blank"></span>  Python <span class="blank"></span>  tests passed <span class="blank"></span> / 36  minutes <span class="blank"></span></span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes (copy any [FAIL] line):</span></div><div class="notes-lines"></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">W2</span><h4>Menu, simulator and keys</h4><span class="time">5 min</span></div>
+  <div class="row"><b>Steps</b><span>Double-click <code>START_WINDOWS.bat</code> → 1. Click the window. Press <span class="kbd">m</span>, <span class="kbd">a</span>, <span class="kbd">m</span>, <span class="kbd">s</span>, <span class="kbd">q</span>.</span></div>
+  <div class="row"><b>Expected</b><span>window opens; R3 on <span class="kbd">m</span>; ARMED + INTRUDER after <span class="kbd">a</span> <span class="kbd">m</span>; PNG in <code>snapshots\</code>; <span class="kbd">q</span> returns to the menu; no strange characters in the menu</span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div><div class="notes-lines"></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">W3</span><h4>USB check and driver</h4><span class="time">10 min · board + data cable</span></div>
+  <div class="row"><b>Steps</b><span>Plug the board in. Menu → 7. If it says "no driver", install the linked CH343 driver, replug, run 7 again.</span></div>
+  <div class="row"><b>Expected</b><span><code>[OK] USB chip found: CH9102 / CH343</code> and <code>[OK] Serial port: COM<span class="blank" style="min-width:24px"></span></code></span></div>
+  <div class="row"><b>Result</b><span>driver needed? <span class="box"></span>yes <span class="box"></span>no   COM port <span class="blank"></span></span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div><div class="notes-lines"></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">W4</span><h4>Live board on Windows</h4><span class="time">5 min · board + hotspot</span></div>
+  <div class="row"><b>Steps</b><span>Laptop on the hotspot. Menu → 6 (find board), then → 2. Walk through the link. Allow Python in the Windows firewall pop-up if one appears (private networks).</span></div>
+  <div class="row"><b>Expected</b><span>board found in &lt; 10 s; dashboard says <b>LIVE ESP32</b>; R3 when walking</span></div>
+  <div class="row"><b>Result</b><span>board IP <span class="blank"></span>  firewall pop-up? <span class="box"></span>yes <span class="box"></span>no</span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div><div class="notes-lines"></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">L1</span><h4>Clean Linux install (a teammate's laptop)</h4><span class="time">15 min · needs internet</span></div>
+  <div class="row"><b>Steps</b><span><code>sudo apt install python3-venv python3-tk</code>, unzip, <code>./setup_linux.sh</code>, then <code>./start_linux.sh</code> → 1.</span></div>
+  <div class="row"><b>Expected</b><span>READY, 36 passed, the simulator window opens</span></div>
+  <div class="row"><b>Result</b><span>distribution <span class="blank"></span>  Python <span class="blank"></span></span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div><div class="notes-lines"></div>
+</div>
+
+<h2 class="newpage">H · Range and walls <span class="sec-note">(menu 2, DISARMED; walk across the phone–board line at normal speed)</span></h2>
+
+<div class="sheet"><div class="sheet-h"><span class="id">H9</span><h4>Range 3 m</h4><span class="time">5 min</span></div>
+  <div class="row"><b>Setup</b><span>board 3 m from the phone, both ~1 m high (chair / shelf)</span></div>
+  <div class="row"><b>Steps</b><span>5 tries: stand 2 m away, walk across the line, stop 2 m on the other side, wait until IDLE.</span></div>
+  <div class="row"><b>Expected</b><span>MOTION (R3 ROOM IN USE) every time, within ~2 s</span></div>
+  <div class="row"><b>Result</b><span>detected: <span class="tries"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></span>  = <span class="blank" style="min-width:30px"></span> / 5   typical delay <span class="blank" style="min-width:40px"></span> s   time <span class="blank" style="min-width:50px"></span></span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">H10</span><h4>Range 5 m and 8 m</h4><span class="time">10 min</span></div>
+  <div class="row"><b>Steps</b><span>same as H9 at 5 m, then at 8 m. Also note the board's signal (dashboard "facts" or a warning about weak signal).</span></div>
+  <div class="row"><b>Expected</b><span>write the detection rate; 8 m may be lower</span></div>
+  <div class="row"><b>5 m</b><span><span class="tries"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></span>  = <span class="blank" style="min-width:30px"></span> / 5   time <span class="blank" style="min-width:50px"></span></span></div>
+  <div class="row"><b>8 m</b><span><span class="tries"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></span>  = <span class="blank" style="min-width:30px"></span> / 5   weak-signal warning? <span class="box"></span>yes <span class="box"></span>no</span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">H11</span><h4>Through a wall</h4><span class="time">10 min</span></div>
+  <div class="row"><b>Setup</b><span>phone and board in the next room or corridor, 3–5 m apart; you stay on <b>your</b> side of the wall</span></div>
+  <div class="row"><b>Steps</b><span>5 tries walking along the wall on your side; then 1 minute standing still on your side (false alarms?)</span></div>
+  <div class="row"><b>Result</b><span>detected: <span class="tries"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></span>  = <span class="blank" style="min-width:30px"></span> / 5   wall material <span class="blank"></span>   MOTION while still? <span class="box"></span>yes <span class="box"></span>no</span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div><div class="notes-lines"></div>
+</div>
+
+<h2>E · New room profile <span class="sec-note">(in the classroom, before group C; board and phone in their demo places)</span></h2>
+
+<div class="sheet"><div class="sheet-h"><span class="id">E1</span><h4>Train the classroom</h4><span class="time">10 min · room must be empty for 2 min</span></div>
+  <div class="row"><b>Steps</b><span>Menu → 5 → name <code>classroom</code> → 1 (real board) → 120 s. Follow EMPTY / STILL / WALKING.</span></div>
+  <div class="row"><b>Expected</b><span>"Room 'classroom' is trained", accuracy printed</span></div>
+  <div class="row"><b>Result</b><span>accuracy <span class="blank" style="min-width:40px"></span> %  (ESPectre alone <span class="blank" style="min-width:40px"></span> %)   empty <span class="blank" style="min-width:34px"></span>%  still <span class="blank" style="min-width:34px"></span>%  walking <span class="blank" style="min-width:34px"></span>%</span></div>
+  <div class="row"><b>Tuned</b><span>PRESENCE_MIN_RATIO <span class="blank"></span>   BOARD_THRESHOLD <span class="blank"></span>   empty-room false motion <span class="blank" style="min-width:34px"></span>%</span></div>
+  <div class="verdict"><span class="box"></span>Pass <span class="box"></span>Fail <span style="flex:1">Notes:</span></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">E2</span><h4>Second round</h4><span class="time">8 min · optional if E1 &lt; 60 %</span></div>
+  <div class="row"><b>Steps</b><span>Move the chair for "still" to another spot. Menu → 5 → the <b>same</b> name <code>classroom</code>.</span></div>
+  <div class="row"><b>Result</b><span>accuracy now <span class="blank" style="min-width:40px"></span> %  (was <span class="blank" style="min-width:40px"></span> %)</span></div>
+  <div class="verdict"><span class="box"></span>Better <span class="box"></span>Same / worse <span style="flex:1">Notes:</span></div>
+</div>
+
+<div class="sheet"><div class="sheet-h"><span class="id">E3</span><h4>Profile vs no profile</h4><span class="time">10 min</span></div>
+  <div class="row"><b>Steps</b><span>(a) Menu → 4 → <i>no room</i> → 2: sit still 1 min, then leave for 1 min. (b) Menu → 4 → <code>classroom</code> → 2: the same.</span></div>
+  <div class="row"><b>Expected</b><span>with the profile, "still" shows on the classifier line more often, and ROOM EMPTY (after 30 s) only when you have left</span></div>
+  <div class="row"><b>Result</b><span>(a) <span class="blank w"></span><br>(b) <span class="blank w"></span></span></div>
+  <div class="verdict"><span class="box"></span>Profile helps <span class="box"></span>No difference <span style="flex:1">Notes:</span></div>
+</div>
+
+<h2>C · Classroom and rehearsal</h2>
+
+<table>
+  <tr><th style="width:38px">#</th><th>Test</th><th>Steps</th><th>Expected</th><th style="width:150px">Result</th><th style="width:64px">Pass / Fail</th></tr>
+  <tr><td><b>C1</b></td><td>Hotspot in class</td><td>phone hotspot 2.4 GHz; laptop and board join; menu 2</td><td>both connected, LIVE ESP32</td><td></td><td><span class="box"></span><span class="box"></span></td></tr>
+  <tr><td><b>C2</b></td><td>Busy-room baseline</td><td>board + phone across the room during a break, 2 min</td><td>probably MOTION most of the time</td><td>MOTION ≈ <span class="blank" style="min-width:34px"></span> % of the time</td><td><span class="box"></span><span class="box"></span></td></tr>
+  <tr><td><b>C3</b></td><td>Corridor / doorway link</td><td>phone + board in the corridor or doorway; class inside</td><td>IDLE unless someone crosses</td><td></td><td><span class="box"></span><span class="box"></span></td></tr>
+  <tr><td><b>C4</b></td><td>"Freeze 10 seconds"</td><td>ask the class to freeze, then one person walks</td><td>IDLE during the freeze, MOTION for the walker</td><td></td><td><span class="box"></span><span class="box"></span></td></tr>
+  <tr><td><b>C5</b></td><td>Threshold tuning</td><td>if C3 still shows false motion: <code>BOARD_THRESHOLD = 0.6</code>, then 0.7 in config.py, restart</td><td>false motion gone, walker still detected</td><td>best value <span class="blank" style="min-width:40px"></span></td><td><span class="box"></span><span class="box"></span></td></tr>
+  <tr><td><b>C6</b></td><td>Full rehearsal</td><td><code>DEMO_SCRIPT.md</code>, timed, with Telegram on</td><td>≤ 5 min, every step worked</td><td><span class="blank" style="min-width:40px"></span> min</td><td><span class="box"></span><span class="box"></span></td></tr>
+  <tr><td><b>C7</b></td><td>Plan B</td><td>close the live window, menu → 1</td><td>simulator running in &lt; 20 s</td><td><span class="blank" style="min-width:40px"></span> s</td><td><span class="box"></span><span class="box"></span></td></tr>
+</table>
+
+<h2>T · Telegram on demo day</h2>
+<table>
+  <tr><th style="width:38px">#</th><th>Test</th><th>Steps</th><th>Expected</th><th style="width:150px">Result</th><th style="width:64px">Pass / Fail</th></tr>
+  <tr><td><b>T1</b></td><td>Test message over the hotspot</td><td>demo laptop on the demo hotspot (mobile data ON), dashboard key <span class="kbd">t</span></td><td>message on the phone</td><td>delay <span class="blank" style="min-width:34px"></span> s</td><td><span class="box"></span><span class="box"></span></td></tr>
+  <tr><td><b>T2</b></td><td>Intruder alert with photo</td><td><span class="kbd">a</span>, walk 3 s</td><td>ALERT message + dashboard photo</td><td>delay <span class="blank" style="min-width:34px"></span> s</td><td><span class="box"></span><span class="box"></span></td></tr>
+</table>
+
+<h2>Already done (30 Nov – 1 Dec): tick to confirm</h2>
+<table class="compact">
+  <tr><th>#</th><th>Test</th><th>What we already have</th><th>OK</th></tr>
+  <tr><td>S1–S6</td><td>software, demo story, keys, fake board, charts</td><td>36 automated tests pass (1 Dec)</td><td><span class="box"></span></td></tr>
+  <tr><td>H1–H5</td><td>USB, flash, monitor, find board, live app</td><td>board flashed 30 Nov (CH9102, <code>/dev/ttyACM0</code>), found on the hotspot, LIVE sessions on 30 Nov and 1 Dec</td><td><span class="box"></span></td></tr>
+  <tr><td>H6, H7</td><td>activity, intruder</td><td>1 Dec log: R3 on walking; R1 INTRUDER 3.6 s after arming, risk 70</td><td><span class="box"></span></td></tr>
+  <tr><td>H8</td><td>empty room false alarms</td><td>empty recordings: MOTION in 4.9 % of readings (room profile <code>home</code>)</td><td><span class="box"></span></td></tr>
+  <tr><td>H12</td><td>still person</td><td>mean score empty 0.054, still 0.126; presence cut tuned automatically</td><td><span class="box"></span></td></tr>
+  <tr><td>H13</td><td>sensor loss</td><td>1 Dec log: R4 SENSOR FAULT when the data stopped</td><td><span class="box"></span></td></tr>
+  <tr><td>H16</td><td>classifier</td><td>65 % vs 48 % (30 Nov recordings)</td><td><span class="box"></span></td></tr>
+  <tr><td>H14, H15</td><td>Telegram alert with photo; recalibrate (lightweight)</td><td><i>not confirmed in the logs: test with T1–T2; H15 optional</i></td><td><span class="box"></span></td></tr>
+</table>
+
+<h3>Changes made to <code>config.py</code> during testing</h3>
+<div class="notes-lines" style="height:68px"></div>
+
+</body>
+</html>

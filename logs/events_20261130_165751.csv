@@ -1,0 +1,13 @@
+time,t,level,rule,title,advice,reasons,risk,armed
+2026-11-30 16:57:51.603,1796050671.604,OK,--,MONITORING,No action needed,no motion for 0 s; 'room empty' after 5 min 00 s,0,0
+2026-11-30 16:57:52.246,1796050672.246,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.2 s",21,0
+2026-11-30 16:57:54.837,1796050674.838,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 5 min 00 s,0,0
+2026-11-30 16:57:55.309,1796050675.310,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 0.22 vs threshold 0.50, for 0.2 s",21,0
+2026-11-30 16:58:13.066,1796050693.066,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 5 min 00 s | signs of a still person for 2 s,0,0
+2026-11-30 16:58:29.653,1796050709.654,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.2 s",21,0
+2026-11-30 16:58:51.161,1796050731.161,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 5 min 00 s | signs of a still person for 2 s,0,0
+2026-11-30 16:59:08.672,1796050748.672,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",21,0
+2026-11-30 16:59:17.475,1796050757.475,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 5 min 00 s | signs of a still person for 5 s,0,0
+2026-11-30 16:59:28.428,1796050768.428,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",21,0
+2026-11-30 16:59:34.170,1796050774.170,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 5 min 00 s | signs of a still person for 2 s,0,0
+2026-11-30 16:59:43.384,1796050783.385,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.2 s",21,0

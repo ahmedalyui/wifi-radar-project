@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+build/
+dist/
+
+# Local secrets and machine-specific files (Telegram token lives outside the project,
+# in ~/.config/wifi_radar/ or %APPDATA%\wifi_radar\)
+.env
+*.local
+secrets.*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

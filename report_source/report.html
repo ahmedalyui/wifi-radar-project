@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WiFi Radar: Camera-free People Sensing + Decision Support (Project Report)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .lvl { display:inline-block; font:700 7.4pt Inter; padding:1px 7px; border-radius:99px; color:#fff; }
+  .l-ok { background:#16a34a; } .l-info { background:#2563eb; } .l-warn { background:#d97706; } .l-alert { background:#dc2626; }
+  .scen { border:1px solid var(--line); border-radius:12px; padding:10px 12px; break-inside:avoid; background:#fff; }
+  .scen h4 { margin:0 0 4px; display:flex; gap:8px; align-items:center; }
+  .scen .k { font:700 7.4pt Inter; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-top:5px; }
+  .scen p, .scen ul { font-size:8.6pt; margin:2px 0 4px; }
+  .realtag { display:inline-block; font:800 7.2pt Inter; letter-spacing:.1em; color:#065f46; background:#d1fae5; padding:2px 7px; border-radius:99px; }
+  .simtag { display:inline-block; font:800 7.2pt Inter; letter-spacing:.1em; color:#991b1b; background:#fee2e2; padding:2px 7px; border-radius:99px; }
+  img.shot { border-radius:10px; border:1px solid var(--line); }
+  .tl td:first-child { white-space:nowrap; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div class="kicker">Hardware project · Dr. Fatma · Report, user guide &amp; usage scenarios</div>
+  <h1>WiFi <span>Radar</span></h1>
+  <div class="sub">Detecting people with Wi-Fi signals only, with no camera, and a decision-support system that explains what to do about it.</div>
+  <div class="courses"><span class="pill">Decision Support Systems</span><span class="pill">Artificial Vision &amp; Pattern Recognition</span><span class="pill">IoT · ESP32 · IEEE 802.11bf</span></div>
+  <div class="art"><!--SVG:cover--></div>
+  <div class="chips">
+    <div class="chip"><b>≈ 370 EGP</b><span>one ESP32 board + one USB cable</span></div>
+    <div class="chip"><b>0 images</b><span>private by design: no camera, no microphone</span></div>
+    <div class="chip"><b>5 rules · 36 tests</b><span>explainable DSS, runs without hardware</span></div>
+  </div>
+  <div class="foot"><span>How CSI sensing works · architecture · DSS · usage scenarios · results · viva Q&amp;A</span><span>30 November 2026</span></div>
+</section>
+
+<!-- ============================== 00 ONE PAGE ============================== -->
+<section>
+  <div class="chapter-head"><div class="num">00</div><div class="t"><div class="eyebrow">Read this page first</div><h2>The project in one page</h2></div></div>
+
+  <div class="hero">
+    <div class="tag">What it is</div>
+    <h3>Wi-Fi itself is the sensor</h3>
+    <p>A phone hotspot fills the room with Wi-Fi. A small <b>ESP32</b> board running the open-source <b>ESPectre</b> firmware measures how every packet travelled, its <b>Channel State Information (CSI)</b>, and turns the changes into a <b>motion score</b> four times a second. A Python app on the laptop reads that score over Wi-Fi and runs a <b>rule-based Decision Support System</b>: <i>"motion for 3 s while ARMED: intruder, check the room"</i>, <i>"room empty for 5 min: switch off lights and AC"</i>, <i>"sensor silent for 5 s: check the sensor"</i>. Every decision comes with its reasons and a 0–100 risk score, on a live dashboard and, optionally, as a Telegram alert.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>~4 / s</b><span>motion readings from the board (every 250 ms)</span></div>
+    <div class="stat"><b>~1 s</b><span>from movement to MOTION (firmware hit filter)</span></div>
+    <div class="stat"><b>3–8 m</b><span>recommended phone ↔ board distance</span></div>
+    <div class="stat"><b>0 / h</b><span>false alarms of the High Accuracy detector in ESPectre's published tests</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>Why it impresses</h4>
+      <ul class="mini">
+        <li><b>Works in the dark</b>: radio needs no light.</li>
+        <li><b>Private</b>: no images or sound are ever recorded, so it fits bathrooms, bedrooms and care homes where a camera is unacceptable.</li>
+        <li><b>Sees through walls</b>: 2.4 GHz passes through plasterboard and doors.</li>
+        <li><b>A recent standard</b>: Wi-Fi sensing was standardised as <b>IEEE 802.11bf</b> (2025).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>What is reused, what is mine</h4>
+      <ul class="mini">
+        <li><b>Reused (open source):</b> the ESPectre firmware on the ESP32 (CSI capture, features, detector), flashed unchanged from the browser.</li>
+        <li><b>Mine:</b> the laptop app. That covers the client for ESPectre's API, the DSS (rules, timers, explanations, risk model), dashboard, logging, Telegram, simulator, fake board, the optional classifier, room profiles, the setup script and menu for Windows and Linux, the 36 tests and this report.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout warn"><div class="ttl"><span class="icon">!</span>Honest limits, stated up front</div>
+    <p class="mini">Like a PIR motion sensor, it reacts to <b>movement</b>. A person sitting perfectly still can look like an empty room (rule R5 and the optional classifier try to narrow this gap). It does not count or identify people. A busy classroom can keep it in MOTION, so the demo uses a corridor or behind-the-wall link (Chapter 7). Results come from <b>both the real board</b> (a 5-minute live session and 8 minutes of labelled recordings, 30 Nov 2026) <b>and the simulator</b>; every simulated chart is marked SIMULATED.</p>
+  </div>
+
+  <h3>Contents</h3>
+  <div class="toc">
+    <div><b>01</b>How Wi-Fi can "see"</div>
+    <div><b>02</b>Hardware &amp; setup</div>
+    <div><b>03</b>System architecture</div>
+    <div><b>04</b>The sensing algorithm</div>
+    <div><b>05</b>Pattern recognition extra</div>
+    <div><b>06</b>The decision support system</div>
+    <div><b>07</b>Usage scenarios</div>
+    <div><b>08</b>Using the app</div>
+    <div><b>09</b>Results</div>
+    <div><b>10</b>Limitations, ethics &amp; privacy</div>
+    <div><b>11</b>Future work</div>
+    <div><b>12</b>Viva prep: Q&amp;A</div>
+    <div><b>13</b>Glossary</div>
+    <div><b>14</b>Folder contents &amp; sources</div>
+  </div>
+</section>
+
+<!-- ============================== 01 CSI ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">01</div><div class="t"><div class="eyebrow">The physics, in plain English</div><h2>How Wi-Fi can "see" a person</h2></div></div>
+  <p class="lead">A Wi-Fi signal never travels in one straight line. It reaches the receiver along several paths at once (straight, off the walls, off the furniture), and those copies add up. A human body is mostly water and reflects and absorbs 2.4 GHz radio well. When a person moves, one of those paths changes length, and the sum the receiver measures changes with it.</p>
+
+  <figure><!--SVG:csi_principle--><figcaption>Left: multipath in a room. The orange path depends on where the person is. Right: modern Wi-Fi (OFDM) sends each packet on 52 narrow sub-frequencies (subcarriers) at once. CSI is the list of how strongly (and with what delay) each subcarrier arrived. An empty room gives the same pattern packet after packet; a moving person makes it change.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>Channel State Information (CSI)</h3>
+      <p class="mini">The receiver needs CSI anyway to decode Wi-Fi: it is the "equaliser" correction for each subcarrier. Espressif's ESP32 chips let software read it for every received packet. ESPectre makes the board ping the phone about <b>100 times a second</b> and measures CSI on every reply. Packet after packet, those measurements form a picture: subcarrier × time.</p>
+    </div>
+    <div>
+      <h3>Why it works in the dark and through walls</h3>
+      <p class="mini">Light plays no part; only radio does. At 2.4 GHz (wavelength 12.5 cm), radio crosses plasterboard, wood and glass with moderate loss, so a link can sense a person on the other side of a thin wall, though concrete and metal weaken it a lot.</p>
+    </div>
+  </div>
+
+  <figure><img src="figures/csi_illustration.png" alt="Synthetic CSI heatmaps for an empty room, a walking person and a still person, with the resulting motion score"><figcaption><span class="simtag">ILLUSTRATION</span> Generated by <code>report_source/make_figures.py</code> from a simple multipath model (not measured). Top: CSI amplitude of 52 subcarriers over 10 s. Bottom: a motion score built the way ESPectre's simplest feature works (variability of the subcarrier pattern over a 1 s window). Note the key limitation: <b>the still person changes the pattern's colour but not its stability</b>, so a motion detector reads "idle".</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>From an "image" to a decision</h3>
+      <p class="mini">The CSI picture can be treated like an image, which is where the <b>pattern recognition</b> course comes in. An empty room gives a flat, unchanging picture. Walking makes diagonal stripes: the reflected path grows or shrinks, and the stripes slow down and reverse when the person turns, which is the Doppler effect. A breathing person shifts the pattern only by millimetres.</p>
+    </div>
+    <div>
+      <div class="callout info" style="margin-top:16px"><div class="ttl"><span class="icon">i</span>IEEE 802.11bf: WLAN Sensing</div><p class="mini">Wi-Fi sensing became an official IEEE amendment in 2025. Future routers and phones will offer sensing as a standard feature. This project does it today with a ≈ 290 EGP board.</p></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============================== 02 HARDWARE ============================== -->
+<section style="margin-top:26px">
+  <div class="chapter-head"><div class="num">02</div><div class="t"><div class="eyebrow">Three things, no soldering</div><h2>Hardware &amp; setup</h2></div></div>
+  <table>
+    <tr><th>Part</th><th>Role</th><th class="num">≈ EGP</th></tr>
+    <tr><td><b>ESP32 DevKit, 30 pins</b> (ESP-WROOM-32, CP2102 or CH340 USB chip)</td><td>The sensor. Runs ESPectre: receives Wi-Fi, measures CSI, computes the motion score, serves it on port 62587.</td><td class="num">290</td></tr>
+    <tr><td><b>USB data cable</b> (micro-USB or USB-C, to match the board)</td><td>Flashing from Chrome, and power.</td><td class="num">80</td></tr>
+    <tr><td>Your <b>phone</b> (hotspot, 2.4 GHz)</td><td>The Wi-Fi source and the network. Its replies to the board's pings are what gets measured.</td><td class="num">0</td></tr>
+    <tr><td>Your <b>laptop</b> (Windows 10/11 or Linux)</td><td>Runs the WiFi Radar app, joined to the same hotspot.</td><td class="num">0</td></tr>
+    <tr class="total"><td colspan="2">Must buy</td><td class="num">≈ 370</td></tr>
+  </table>
+  <p class="mini">A phone charger or power bank lets the board sit across the room. The separate shopping list (<code>WiFi_Radar_Shopping_List.pdf</code>) has photos, shop names and what to check at the counter. No second ESP32 is needed: the phone is the transmitter.</p>
+
+  <h3>Setup in five steps (details in <code>FIRMWARE.md</code>)</h3>
+  <div class="step"><div class="n">1</div><div><h4>Laptop ready</h4><p class="mini"><code>sudo usermod -aG dialout $USER</code> (then log out/in) and <code>python check_usb.py</code>. It detects charge-only cables, the <code>brltty</code> conflict with CH340 chips, and missing permissions.</p></div></div>
+  <div class="step"><div class="n">2</div><div><h4>Hotspot on 2.4 GHz</h4><p class="mini">Android: AP band 2.4 GHz. iPhone: "Maximize Compatibility". The ESP32 cannot see 5 GHz at all.</p></div></div>
+  <div class="step"><div class="n">3</div><div><h4>Flash ESPectre from Chrome</h4><p class="mini"><code>espectre.dev/tools/flash</code> → Native firmware, Release → Connect USB device → install, then type the hotspot name and password (Improv Wi-Fi provisioning).</p></div></div>
+  <div class="step"><div class="n">4</div><div><h4>Check with ESPectre's Monitor</h4><p class="mini">Walk between phone and board: the score jumps above the threshold. CSI "occupancy" should be ≥ 70 %. If the phone ignores pings, switch the traffic source to DNS or Wi-Fi raw.</p></div></div>
+  <div class="step"><div class="n">5</div><div><h4>Start WiFi Radar</h4><p class="mini"><code>python wifi_radar.py --demo</code>. It finds the board on the hotspot by itself and switches it to the High Accuracy detector.</p></div></div>
+</section>
+
+<!-- ============================== 03 ARCHITECTURE ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">03</div><div class="t"><div class="eyebrow">Who does what</div><h2>System architecture</h2></div></div>
+  <figure><!--SVG:architecture--><figcaption>Sensing happens on the ESP32 (orange, open source). Deciding happens on the laptop (blue, this project). They talk over the same hotspot with plain HTTP. The simulator and the fake board (green) replace the hardware for development, the automated tests and Plan B.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>The interface between board and laptop</h3>
+      <p class="mini">ESPectre's documented local API (protocol 1.0, port <b>62587</b>, base path <code>/espectre/v1</code>). The app opens one long-lived <b>Server-Sent Events</b> stream and receives a <code>motion</code> event for every detector evaluation:</p>
+      <pre>event: motion
+data: {"timestamp_ms":42000,"state":"motion","score":0.82}</pre>
+      <p class="mini">A <code>: heartbeat</code> line every 10 s proves the board is alive. <code>/sensing</code> gives the threshold and detector, <code>/wifi</code> the band and signal strength (the app warns about 5 GHz or a weak signal). The firmware answers only known web origins, so the app sends <code>Origin: https://test.espectre.dev</code>, as ESPectre's own CLI does.</p>
+    </div>
+    <div>
+      <h3>Design choices</h3>
+      <ul class="mini">
+        <li><b>A background thread</b> reads the stream, so a slow network never freezes the dashboard. It reconnects by itself (1 → 8 s back-off) and translates errors into plain English ("hotspot must be 2.4 GHz", "wrong IP", "close the Monitor tab: the board allows 2 viewers").</li>
+        <li><b>One interface, three sources:</b> real board, simulator and fake board all provide <code>poll()</code> and <code>status()</code>, so the DSS cannot tell them apart. The whole app was built and tested before any hardware arrived.</li>
+        <li><b>The DSS has no I/O</b>: it gets facts and returns decisions, so its rules are unit-tested with simulated inputs.</li>
+        <li><b>Everything is logged</b> to CSV (one row per reading and one per decision change), and the report charts are made from those logs.</li>
+        <li><b>All thresholds live in <code>config.py</code></b>, with beginner comments.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 04 ALGORITHM ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">04</div><div class="t"><div class="eyebrow">Inside the ESP32 (ESPectre 3.2)</div><h2>The sensing algorithm</h2></div></div>
+  <p class="lead">ESPectre turns about 100 CSI packets per second into one decision every 250 ms. The steps below summarise its <code>ALGORITHMS.md</code>, which is enough to answer questions about it.</p>
+
+  <table>
+    <tr><th style="width:24%">Step</th><th>What happens</th><th style="width:28%">Why</th></tr>
+    <tr><td><b>1 · Capture</b></td><td>The board pings the gateway (the phone) at 100 packets/s. Each reply gives a CSI vector. Time is cut into 10 ms slots and at most one packet per slot is admitted.</td><td>A steady sample rate makes the statistics comparable. At least 70 % of slots must be filled ("occupancy").</td></tr>
+    <tr><td><b>2 · Normalise</b></td><td>Amplitudes of a fixed set of <b>12 subcarriers</b> are made scale-invariant (the radio's automatic gain control stays on).</td><td>The gain jumps would otherwise look like motion.</td></tr>
+    <tr><td><b>3 · Features</b></td><td><b>Spatial turbulence</b>: the coefficient of variation (std / mean) across subcarriers, per packet. Over a <b>1 s window</b> (100 samples): its autocorrelation and spread (IQR / mean), or 8 features for the neural network.</td><td>A still room gives a steady turbulence value; movement makes it fluctuate.</td></tr>
+    <tr><td><b>4 · Detector</b></td><td><b>Lightweight</b>: two features fused with fixed weights, threshold calibrated on ~10 s of still room. <b>High Accuracy</b>: a tiny <b>MLP neural network</b> on 8 features, with a trained threshold and no calibration.</td><td>Speed vs accuracy. High Accuracy suits rooms that are never perfectly still.</td></tr>
+    <tr><td><b>5 · Hit filter</b></td><td>The score is compared with the threshold every 250 ms. <b>4 hits in a row</b> → MOTION, <b>3 misses in a row</b> → IDLE (≈ 0.75–1 s to switch on).</td><td>Hysteresis: one noisy evaluation can't flip the state.</td></tr>
+  </table>
+
+  <h3>Why this project selects the High Accuracy detector</h3>
+  <p class="mini">From ESPectre's published replay evaluation on its own recorded datasets (performance report dated 1 Nov 2026, "normal" link, holdout set). These are <b>their</b> numbers, on their rooms, not measured in this project:</p>
+  <table class="compact">
+    <tr><th>Detector</th><th class="num">Filtered recall (motion found)</th><th class="num">False-positive rate (idle)</th><th class="num">False alarms per hour</th><th class="num">Max time to detect</th><th>Calibration</th></tr>
+    <tr><td>Lightweight</td><td class="num">98.3 %</td><td class="num">0.18 %</td><td class="num">8.6</td><td class="num">1.8 s</td><td>~10 s still room</td></tr>
+    <tr class="hl"><td><b>High Accuracy (MLP)</b></td><td class="num">98.1 %</td><td class="num">0.00 %</td><td class="num">0</td><td class="num">1.8 s</td><td>none (trained)</td></tr>
+  </table>
+  <p class="mini">For a classroom demo, "no calibration" and "no false alarms" matter more than the 0.2 % of recall. The choice is one line in <code>config.py</code> (<code>BOARD_DETECTOR</code>), applied over the API when the app starts.</p>
+
+  <div class="callout prof"><div class="ttl"><span class="icon">?</span>For the pattern-recognition course</div>
+    <p class="mini">This is a complete classic PR pipeline: <b>sensor → pre-processing (normalisation, temporal admission) → feature extraction (turbulence statistics) → classifier (threshold or MLP) → post-processing (hit filter)</b>. Chapter 5 adds a second classifier on the laptop that separates three classes instead of two.</p>
+  </div>
+</section>
+
+<!-- ============================== 05 CLASSIFIER ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">05</div><div class="t"><div class="eyebrow">Optional extra · Artificial Vision &amp; Pattern Recognition</div><h2>Empty, still or walking?</h2></div></div>
+  <p class="lead">ESPectre answers a two-class question (motion / idle). The DSS wants a three-class answer, because "idle" may mean <i>empty</i> or <i>someone sitting still</i>. A small classifier on the laptop looks at the last 3 seconds of scores and tries to tell the three apart.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Method</h3>
+      <ol class="mini">
+        <li><b>Data:</b> labelled recordings, about 2 min per class: <code>python wifi_radar.py --record still --duration 120</code>.</li>
+        <li><b>Windows:</b> 3 s sliding windows (12 readings), 1 s apart. Windows with &gt; 30 % missing data are dropped.</li>
+        <li><b>10 features per window:</b> mean, std, min, max, median, 90th percentile, range, mean absolute change, fraction of MOTION states, mean / threshold.</li>
+        <li><b>Classifier:</b> Random Forest (200 trees, depth ≤ 8, balanced classes) from scikit-learn.</li>
+        <li><b>Honest evaluation:</b> each recording is split <b>in time</b>. The first 70 % trains, the last 30 % tests, and windows crossing the split are dropped, so no test window overlaps a training window.</li>
+        <li><b>Baseline:</b> what ESPectre alone says (MOTION → walking, IDLE → empty). It can never answer "still".</li>
+      </ol>
+    </div>
+    <div>
+      <figure style="margin-top:4px"><img src="figures/classifier_feature_space_real.png" alt="Scatter plot of window mean vs standard deviation by class, real data"><figcaption><span class="realtag">REAL DATA</span> Each dot is one 3 s window from the board. With the High Accuracy detector the score is almost 0 or 1, so the classes differ mainly in <i>how often</i> the score flickers up.</figcaption></figure>
+    </div>
+  </div>
+
+  <figure><img src="figures/classifier_confusion_matrix_real.png" alt="Confusion matrices on real recordings: ESPectre alone vs Random Forest"><figcaption><span class="realtag">REAL DATA</span> 8 minutes recorded with the board on 30 Nov 2026 (2 × empty, still, walking; 2 min each), 132 test windows. <b>ESPectre alone: 48 %</b>. It calls a still person "empty" 100 % of the time. <b>Our Random Forest: 65 %</b>, and it recognises the still person <b>88 %</b> of the time.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>Why 65 % and not 95 %?</h3>
+      <ul class="mini">
+        <li><b>A noisy label.</b> The last 40 s of the first "empty" recording contain 27–32 % MOTION (someone moved in or near the room). That tail is exactly the test part, so 30 % of "empty" windows were called "walking". The second, clean "empty" recording has 0 % motion and a score of exactly 0.00.</li>
+        <li><b>Walking with pauses.</b> Only 39 % of the "walking" readings were MOTION, in bursts: away from the phone–board line the board sees little. Half the walking test windows looked like "still".</li>
+        <li><b>Little data:</b> one recording per class and one position. Recording a second set (<code>python record_all.py --round 2</code>) is the cheapest improvement.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Simulation vs reality</h3>
+      <p class="mini">On <span class="simtag">SIMULATED</span> data the same pipeline scores 99 % (ESPectre alone 59 %). The gap to 65 % is itself a result: simulators flatter, which is why the real recordings matter. The real model is the one the app uses with the board; the simulated one (<code>models/activity_classifier_simulated.pkl</code>) is used only with <code>--sim</code>.</p>
+      <div class="callout tip"><div class="ttl"><span class="icon">✓</span>What the classifier buys the DSS (real data)</div><p class="mini">Replaying the real "still" recording through the DSS (demo timers): with the score alone, R2 wrongly said <b>ROOM EMPTY after 30 s</b>. With the classifier, R2 stayed quiet and <b>R5 LONG STILLNESS fired at 42 s</b>. The clean empty recording gave ROOM EMPTY at 30 s and no false R5 in both cases.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 06 DSS ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">06</div><div class="t"><div class="eyebrow">Decision Support Systems</div><h2>The decision support system</h2></div></div>
+  <p class="lead">The sensor gives <i>perception</i> ("motion score 0.82, MOTION"). The DSS gives <i>meaning and advice</i> ("ARMED + 3 s of motion: intruder, check the room now"). It is a classic rule-based DSS with a knowledge base, an inference engine and an explanation facility, plus a multi-criteria risk score. There is no machine learning in it on purpose: every rule can be read, tested and defended.</p>
+
+  <figure><!--SVG:dss_pipeline--><figcaption>From facts to advice. The same pipeline runs on every reading (4 times a second), in <code>decision_engine.py</code>.</figcaption></figure>
+
+  <h3>Knowledge base (all values in <code>config.py</code>)</h3>
+  <table>
+    <tr><th>Rule</th><th>IF</th><th>THEN (level · advice)</th><th>Purpose</th></tr>
+    <tr><td><b>R1 INTRUDER</b></td><td>system ARMED <b>and</b> motion has lasted ≥ <b>3 s</b></td><td><span class="lvl l-alert">ALERT</span> "Check the room now"; Telegram with a dashboard snapshot</td><td>security</td></tr>
+    <tr><td><b>R2 ROOM EMPTY</b></td><td>no motion for ≥ <b>5 min</b> (demo: 30 s) <b>and</b> no confirmed sign of a still person</td><td><span class="lvl l-info">INFO</span> "Switch off lights and AC"</td><td>energy saving</td></tr>
+    <tr><td><b>R3 ACTIVITY</b></td><td>motion while DISARMED</td><td><span class="lvl l-ok">OK</span> "Room in use" (occupancy logged)</td><td>occupancy statistics</td></tr>
+    <tr><td><b>R4 SENSOR FAULT</b></td><td>no data from the board for ≥ <b>5 s</b></td><td><span class="lvl l-warn">WARNING</span> "Check the board's power / hotspot" (INFO "calibrating" if the board says so)</td><td>reliability: the system knows when it is blind</td></tr>
+    <tr><td><b>R5 LONG STILLNESS</b></td><td>signs of a still person (10 s average score ≥ 0.05 × threshold, tuned on real data, or the classifier says "still") for ≥ <b>10 min</b> (demo: 40 s)</td><td><span class="lvl l-warn">WARNING</span> "Check on the person"</td><td>elderly care (experimental)</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div>
+      <h3>Inference engine</h3>
+      <ul class="mini">
+        <li><b>Persistence timers:</b> a rule needs its condition to <i>last</i> (3 s, 5 min, 10 min), not just to appear once.</li>
+        <li><b>Grace period (2 s):</b> one calm reading in the middle of a walk does not reset the motion timer.</li>
+        <li><b>Presence confirmation (5 s):</b> one odd reading cannot cancel "room empty".</li>
+        <li><b>Alarm latch (10 s):</b> R1 stays on for 10 s after the movement stops, as on a real alarm panel. Without it the alert blinked off whenever the walker paused (found while testing the simulator).</li>
+        <li><b>Conflict resolution:</b> all rules are checked; the most severe one is the headline (ALERT › WARNING › INFO › OK), and the others stay visible in the log.</li>
+        <li><b>Cool-down (60 s):</b> the same (rule, level) is notified at most once per minute, so the phone isn't flooded.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Explanation facility</h3>
+      <p class="mini">Every decision carries its reasons, built from the real numbers that made the rule fire. From the demo run:</p>
+      <pre><span class="c">ALERT · R1 · INTRUDER</span>  → Check the room now
+• system is ARMED (nobody should be here)
+• motion score 1.00 > threshold 0.50
+• motion for 3.0 s (rule needs 3 s)</pre>
+      <pre><span class="c">WARNING · R5 · LONG STILLNESS</span>  → Check on the person
+• no movement, but signs of a still person
+  for 40 s (limit 40 s)
+• classifier says: still person</pre>
+    </div>
+  </div>
+
+  <h3 class="newpage">Risk score: a Weighted Sum Model (MCDA)</h3>
+  <p class="mini">One number tells the operator how much attention the situation needs. Five criteria are each scaled to 0..1 and combined with weights that add up to 100 (editable in <code>config.py</code>):</p>
+  <div class="formula">risk = 35·armed + 20·intensity + 15·persistence + 10·night + 20·blind</div>
+  <table class="compact">
+    <tr><th>Criterion</th><th>Scaled 0..1 as</th><th class="num">Weight</th><th>Reasoning</th></tr>
+    <tr><td>armed</td><td>1 if ARMED</td><td class="num">35</td><td>Nobody is expected, so any motion matters more.</td></tr>
+    <tr><td>intensity</td><td>peak score in the last 2 s ÷ (2 × threshold)</td><td class="num">20</td><td>Strong movement = a person, not noise.</td></tr>
+    <tr><td>persistence</td><td>motion seconds ÷ 3 s (max 1)</td><td class="num">15</td><td>Long movement = not a glitch.</td></tr>
+    <tr><td>night</td><td>1 between 22:00 and 06:00</td><td class="num">10</td><td>Fewer legitimate visitors.</td></tr>
+    <tr><td>blind</td><td>1 if the sensor sends no data</td><td class="num">20</td><td>We cannot see, so assume the worst.</td></tr>
+  </table>
+  <table class="compact">
+    <tr><th>Situation</th><th>Calculation</th><th class="num">Risk</th><th>Label</th></tr>
+    <tr><td>Room in normal use, daytime</td><td>0 + 20·1 + 15·1 + 0 + 0</td><td class="num">35</td><td>LOW</td></tr>
+    <tr><td>Armed, nothing happening</td><td>35 + 0 + 0 + 0 + 0</td><td class="num">35</td><td>LOW</td></tr>
+    <tr><td>Armed, sensor unplugged</td><td>35 + 0 + 0 + 0 + 20</td><td class="num">55</td><td>MEDIUM</td></tr>
+    <tr class="hl"><td>Intruder (armed, 3 s of strong motion), daytime</td><td>35 + 20 + 15 + 0 + 0</td><td class="num">70</td><td>HIGH</td></tr>
+    <tr><td>Intruder at night</td><td>35 + 20 + 15 + 10 + 0</td><td class="num">80</td><td>HIGH</td></tr>
+  </table>
+  <p class="mini">LOW &lt; 40 ≤ MEDIUM &lt; 65 ≤ HIGH. <b>Known weaknesses of WSM</b> (good viva material): it is compensatory (a high score on one criterion can make up for a low one), it assumes the criteria are independent, and the weights are expert judgement. They could be derived more formally with AHP pairwise comparisons (future work).</p>
+
+  <h3>Tested without hardware</h3>
+  <p class="mini"><code>tests/test_decision_engine.py</code> feeds simulated readings to the engine and checks each behaviour: R1 needs 3 s and survives a short pause (grace), latches, clears after the hold and on disarm; R2 fires after M s and is cancelled by a still person; R4 fires after 5 s and recovery restarts the quiet clock; the cool-down notifies once; and the risk ordering holds. Together with the source, end-to-end and room-profile tests: <b>36 tests, all passing</b> (<code>python -m pytest -q</code>).</p>
+</section>
+
+<!-- ============================== 07 SCENARIOS ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">07</div><div class="t"><div class="eyebrow">Where and how to use it</div><h2>Usage scenarios</h2></div></div>
+  <p class="lead">The same board and the same five rules serve very different needs. What changes is <b>where the link is placed</b>, <b>whether the system is armed</b>, and a few timers in <code>config.py</code>. Each scenario can be rehearsed in the simulator first.</p>
+  <figure><!--SVG:placement--><figcaption>Three placements. The sensing link runs between the phone and the board, and movement near that line changes the signal most.</figcaption></figure>
+
+  <div class="grid2">
+    <div class="scen">
+      <h4>1 · Home or shop security (after hours) <span class="lvl l-alert">R1</span></h4>
+      <div class="k">Setup</div><p>Board and phone across the room or the entrance, 3–8 m apart. Press <span class="kbd">a</span> (or start with <code>--armed</code>) when leaving. Telegram ON.</p>
+      <div class="k">What happens</div><p>Anyone moving for 3 s → <b>INTRUDER</b>, risk ≥ 70, a phone alert with a dashboard snapshot. A dropped sensor → <b>R4</b>, because a blind alarm is also worth knowing about.</p>
+      <div class="k">Why Wi-Fi</div><p>Works in the dark, can't be "blinded" by covering a lens, and no footage of the residents.</p>
+      <div class="k">Try it</div><p><code>python wifi_radar.py --sim --scenario intruder</code></p>
+    </div>
+    <div class="scen">
+      <h4>2 · Energy saving in classrooms and offices <span class="lvl l-info">R2</span></h4>
+      <div class="k">Setup</div><p>Link across the room, system DISARMED. Keep <code>EMPTY_AFTER_S = 300</code> (5 min).</p>
+      <div class="k">What happens</div><p>While people move: <b>R3 ROOM IN USE</b> (logged). After 5 quiet minutes: <b>ROOM EMPTY: switch off lights and AC</b>. The CSV log gives occupancy hours per day for facility managers.</p>
+      <div class="k">Caution</div><p>A silent exam hall looks "empty": raise the timer, or use R5 / the classifier as presence evidence.</p>
+      <div class="k">Try it</div><p><code>python wifi_radar.py --sim --scenario walk --demo</code></p>
+    </div>
+    <div class="scen">
+      <h4>3 · Elderly care / assisted living <span class="lvl l-warn">R5</span></h4>
+      <div class="k">Setup</div><p>Link across the bedroom or living room. DISARMED. <code>STILL_AFTER_S</code> to match the person's routine (e.g. 30 min in the day).</p>
+      <div class="k">What happens</div><p>Normal activity → R3. A person present but motionless for too long → <b>LONG STILLNESS: check on the person</b> (and Telegram to a relative).</p>
+      <div class="k">Why Wi-Fi</div><p>No camera in a bedroom or bathroom: dignity and privacy. Nothing to wear or charge.</p>
+      <div class="k">Caution</div><p>Experimental: it must be tuned with real recordings (<code>TEST_PLAN.md</code> H12). Not a medical device.</p>
+    </div>
+    <div class="scen">
+      <h4>4 · Privacy-sensitive spaces <span class="lvl l-ok">R3</span> <span class="lvl l-info">R2</span></h4>
+      <div class="k">Where</div><p>Bathrooms, changing rooms, prayer rooms, clinics: places where cameras are illegal or unacceptable but "is it occupied?" matters (cleaning schedules, occupancy lights, safety).</p>
+      <div class="k">What happens</div><p>R3 / R2 give an occupancy signal; the dashboard shows only a score line. <b>No image exists to leak.</b></p>
+      <div class="k">Caution</div><p>Motion data can still reveal routines: inform users and keep logs local (Chapter 10).</p>
+    </div>
+    <div class="scen">
+      <h4>5 · Through-the-wall / corridor monitoring <span class="lvl l-ok">R3</span> <span class="lvl l-alert">R1</span></h4>
+      <div class="k">Setup</div><p>Phone and board in a corridor or on either side of a door (figure B). Hidden on a shelf: nothing visible to point at.</p>
+      <div class="k">What happens</div><p>People passing the link trigger MOTION even if the board is behind a thin wall or door. This is the class demo set-up: students inside the room aren't on the link.</p>
+      <div class="k">Caution</div><p>Concrete and metal block much of the signal. Test the wall first (<code>TEST_PLAN.md</code> H11).</p>
+    </div>
+    <div class="scen">
+      <h4>6 · Teaching &amp; rehearsal (no hardware) <span class="lvl l-ok">sim</span></h4>
+      <div class="k">Setup</div><p><code>python wifi_radar.py --sim --demo</code>, or <code>fake_board.py</code> for the full network path.</p>
+      <div class="k">What happens</div><p>A 4-minute story triggers R3 → R5 → R2 → R1 → R4 → R2. Keys <span class="kbd">m</span> (walk) and <span class="kbd">a</span> (arm) let an audience play with it. Also the Plan B for the live demo.</p>
+      <div class="k">Other scenarios</div><p><code>empty</code>, <code>walk</code>, <code>still</code>, <code>loss</code>, <code>intruder</code>, <code>classroom</code></p>
+    </div>
+  </div>
+
+  <div class="callout danger"><div class="ttl"><span class="icon">✗</span>Where NOT to use it</div>
+    <p class="mini">As a certified security alarm, a fall detector or a medical monitor; to <b>count</b> or <b>identify</b> people; to prove a room is empty before something dangerous (machinery, gas); or anywhere people have not been told about it. ESPectre's own documentation states the same limits.</p>
+  </div>
+
+  <h3>Choosing settings per scenario</h3>
+  <table class="compact">
+    <tr><th>Scenario</th><th>Armed?</th><th>Key settings in <code>config.py</code></th><th>Placement</th></tr>
+    <tr><td>Security</td><td>yes</td><td><code>INTRUDER_AFTER_S=3</code>, <code>TELEGRAM_ENABLED=True</code>, <code>ALERT_COOLDOWN_S=60</code></td><td>across the entrance</td></tr>
+    <tr><td>Energy saving</td><td>no</td><td><code>EMPTY_AFTER_S=300</code> (or 600 for quiet rooms)</td><td>across the room's middle</td></tr>
+    <tr><td>Elderly care</td><td>no</td><td><code>ENABLE_STILLNESS_RULE=True</code>, <code>STILL_AFTER_S=1800</code>, tuned <code>PRESENCE_MIN_RATIO</code></td><td>across the bed / armchair</td></tr>
+    <tr><td>Busy room / class demo</td><td>both</td><td><code>BOARD_THRESHOLD=0.6–0.7</code>, <code>--demo</code> timers</td><td>corridor / behind the wall</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 08 USING ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">08</div><div class="t"><div class="eyebrow">User guide</div><h2>Using the app</h2></div></div>
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Install once, then start from the menu</h3>
+      <table class="compact">
+        <tr><th></th><th>Windows</th><th>Linux</th></tr>
+        <tr><td>install</td><td><code>SETUP_WINDOWS.bat</code> (double-click)</td><td><code>./setup_linux.sh</code></td></tr>
+        <tr><td>start</td><td><code>START_WINDOWS.bat</code></td><td><code>./start_linux.sh</code></td></tr>
+      </table>
+      <p class="mini">The setup checks Python, creates a private environment, installs the packages, repairs the models and runs the tests. The menu offers: simulator demo, live demo (short timers), live normal use, choose / train a room, find the board, USB check, Telegram setup, charts, repair. Step by step: <b>Usage_Guide.pdf</b>.</p>
+    </div>
+    <div>
+<pre><span class="k"># the same from a terminal (Windows: radar.bat instead of ./radar.sh)</span>
+./radar.sh wifi_radar.py --sim --demo     <span class="c"># simulator, no hardware</span>
+./radar.sh wifi_radar.py --demo           <span class="c"># real board, demo timers</span>
+./radar.sh wifi_radar.py                  <span class="c"># real board, 5 min / 10 min</span>
+./radar.sh wifi_radar.py --env classroom  <span class="c"># a trained room</span>
+./radar.sh train_environment.py classroom <span class="c"># train a new room</span></pre>
+    </div>
+  </div>
+
+  <figure><img class="shot" style="width:72%;margin:0 auto" src="figures/dash_intruder.png" alt="Dashboard showing an INTRUDER alert"><figcaption><span class="simtag">SIMULATED</span> The dashboard during the demo story. Left: the motion score (blue) with the threshold (orange) and the board's MOTION periods (red), the WSM risk bar coloured by criterion, and the latest decisions. Right: the headline decision, its advice and reasons, and the facts the rules use.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>Keys</h3>
+      <table class="compact">
+        <tr><td><span class="kbd">a</span></td><td>arm / disarm</td></tr>
+        <tr><td><span class="kbd">s</span></td><td>snapshot PNG → <code>snapshots/</code></td></tr>
+        <tr><td><span class="kbd">t</span></td><td>Telegram test message</td></tr>
+        <tr><td><span class="kbd">c</span></td><td>recalibrate the board (Lightweight detector)</td></tr>
+        <tr><td><span class="kbd">m</span></td><td>simulator: someone walks through for 6 s</td></tr>
+        <tr><td><span class="kbd">q</span></td><td>quit (logs are saved)</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Helpers</h3>
+      <table class="compact">
+        <tr><td><code>find_board.py</code></td><td>finds the board's IP on the hotspot</td></tr>
+        <tr><td><code>check_usb.py</code></td><td>cable / driver / permissions / browser check</td></tr>
+        <tr><td><code>fake_board.py</code></td><td>a pretend board with the real API</td></tr>
+        <tr><td><code>plot_session.py</code></td><td>charts from the newest log</td></tr>
+        <tr><td><code>train_classifier.py</code></td><td>optional classifier + confusion matrix</td></tr>
+        <tr><td><code>train_environment.py</code></td><td>record + train + tune for a new room</td></tr>
+        <tr><td><code>setup_env.py</code></td><td>check / install / repair the environment</td></tr>
+        <tr><td><code>--no-gui</code></td><td>text-only mode (SSH, low-power laptop)</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="grid2">
+    <figure><img class="shot" src="figures/dash_stillness.png" alt="Dashboard showing LONG STILLNESS"><figcaption><span class="simtag">SIMULATED</span> R5: the score stays below the threshold, but its 10 s average (0.22) is well above the empty-room level.</figcaption></figure>
+    <figure><img class="shot" src="figures/dash_sensor_fault.png" alt="Dashboard showing SENSOR FAULT"><figcaption><span class="simtag">SIMULATED</span> R4: the board stopped sending. The graph shows a gap, and "blind" raises the risk while armed.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================== 09 RESULTS ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">09</div><div class="t"><div class="eyebrow">Evidence</div><h2>Results</h2></div></div>
+  <h3>Real board: a 5-minute live session</h3>
+  <figure style="width:88%;margin-left:auto;margin-right:auto"><img src="figures/session_overview_real.png" alt="Real session overview"><figcaption><span class="realtag">REAL DATA</span> ESP32 + ESPectre (High Accuracy detector) on a phone hotspot, 30 Nov 2026. Walking repeatedly triggered <b>R3 ROOM IN USE</b>. After arming, walking gave <b>R1 INTRUDER at risk 70</b> (HIGH), held for its 10 s latch. One 8 s data gap gave a short <b>R4 SENSOR FAULT</b>. Note how the real score is almost binary (0 or 1), unlike the simulator.</figcaption></figure>
+
+  <h3 class="newpage">Simulator: the full demo story</h3>
+  <p class="mini">The simulator replays a scripted story that triggers every rule on cue, which is hard to stage in a real room. It shows that the <b>DSS logic</b> works end to end; the real session above shows the sensing.</p>
+
+  <figure style="width:88%;margin-left:auto;margin-right:auto"><img src="figures/session_overview.png" alt="Session overview: score, DSS decisions and risk over time"><figcaption><span class="simtag">SIMULATED</span> The 230 s demo story (<code>--sim --scenario demo --demo --seed 7</code>) run through the real app code. Top: score, threshold, the board's MOTION periods, the ARMED period (purple strip) and the simulator's ground truth (bottom strip). Middle: the DSS decision over time. Bottom: the WSM risk.</figcaption></figure>
+
+  <div class="grid2">
+    <div>
+      <h3>Decision timeline</h3>
+      <table class="compact tl">
+        <tr><th>t (s)</th><th>Truth</th><th>DSS decision</th><th class="num">Risk</th></tr>
+        <tr><td>21.0</td><td>person walks in</td><td><span class="lvl l-ok">R3</span> ROOM IN USE</td><td class="num">19</td></tr>
+        <tr><td>70.5</td><td>sits still 40 s</td><td><span class="lvl l-warn">R5</span> LONG STILLNESS</td><td class="num">0</td></tr>
+        <tr><td>82.8</td><td>gets up, leaves</td><td><span class="lvl l-ok">R3</span> ROOM IN USE</td><td class="num">30</td></tr>
+        <tr><td>116.2</td><td>empty 30 s</td><td><span class="lvl l-info">R2</span> ROOM EMPTY</td><td class="num">0</td></tr>
+        <tr><td>130.0</td><td colspan="3">system ARMED</td></tr>
+        <tr><td>153.8</td><td>intruder, 3 s</td><td><span class="lvl l-alert">R1</span> INTRUDER</td><td class="num">70</td></tr>
+        <tr><td>179.8</td><td>sensor lost 5 s</td><td><span class="lvl l-warn">R4</span> SENSOR FAULT</td><td class="num">55</td></tr>
+        <tr><td>187.0</td><td>sensor back</td><td>MONITORING (quiet clock restarts)</td><td class="num">35</td></tr>
+        <tr><td>217.0</td><td>disarmed, empty</td><td><span class="lvl l-info">R2</span> ROOM EMPTY</td><td class="num">0</td></tr>
+      </table>
+      <p class="mini">Every rule fired at the moment its timer predicts: R1 3.8 s after the intruder entered (≈ 0.8 s of firmware hit filter + the 3 s rule), R4 exactly 5 s after the last reading, R2 30 s after the last motion. One INTRUDER alert covered the whole 10 s walk thanks to the latch.</p>
+    </div>
+    <div>
+      <figure style="margin-top:0"><img src="figures/decision_time.png" alt="Time spent in each decision"><figcaption><span class="simtag">SIMULATED</span> How long each decision was on screen, and how often it started.</figcaption></figure>
+      <h3>Software tests</h3>
+      <table class="compact">
+        <tr><td>DSS rules (timers, grace, latch, cool-down, risk)</td><td class="num">19 ✓</td></tr>
+        <tr><td>Simulator, SSE parser, error messages</td><td class="num">6 ✓</td></tr>
+        <tr><td>Live client ↔ fake board over HTTP</td><td class="num">2 ✓</td></tr>
+        <tr><td>End-to-end run + charts, Telegram format</td><td class="num">2 ✓</td></tr>
+        <tr><td>Room profiles: tuning, training, use by the app</td><td class="num">7 ✓</td></tr>
+        <tr class="total"><td>Total</td><td class="num">36 / 36</td></tr>
+      </table>
+      <p class="mini">Also checked by hand: the client streams correctly from a board that uses chunked or plain HTTP, reconnects after the board disappears and returns (40 readings in the 10 s after restart), and the dashboard runs with the Tk backend at ~4 refreshes per second with every key working.</p>
+    </div>
+  </div>
+
+  <div class="keep">
+  <h3>Measured with the real board (30 Nov 2026)</h3>
+  <table class="compact">
+    <tr><th>Measurement</th><th>Result</th></tr>
+    <tr><td>Readings received by the laptop</td><td>3.9 per second (2.5 while the espectre.dev Monitor tab was also open)</td></tr>
+    <tr><td>Clean empty room, 2 min</td><td>0 % MOTION, score 0.00, R2 ROOM EMPTY after 30 s (demo timer), no false alarm</td></tr>
+    <tr><td>Person sitting still, 2 min</td><td>ESPectre: 4 % MOTION (one fidget). 10 s average ≥ 0.025 in 83 % of windows (empty: 0 %)</td></tr>
+    <tr><td>Person walking, 2 min</td><td>39 % MOTION readings (bursts when crossing the line)</td></tr>
+    <tr><td>Intruder test (armed, walking)</td><td>R1 INTRUDER, risk 70 (HIGH)</td></tr>
+    <tr><td>Classifier (empty / still / walking)</td><td>65 % (ESPectre alone 48 %); still recognised 88 %</td></tr>
+    <tr><td>Still to measure (<code>TEST_PLAN.md</code>)</td><td>range at 3 / 5 / 8 m, through a wall, busy classroom</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- ============================== 10 LIMITS ============================== -->
+<section style="margin-top:26px">
+  <div class="chapter-head"><div class="num">10</div><div class="t"><div class="eyebrow">Being honest is part of the grade</div><h2>Limitations, ethics &amp; privacy</h2></div></div>
+  <div class="grid2">
+    <div>
+      <h3>Technical limitations</h3>
+      <ul class="mini">
+        <li><b>Motion, not presence.</b> A perfectly still person can read as idle, like a PIR sensor. R5 and the classifier only narrow this gap, and only after tuning on real data.</li>
+        <li><b>No counting, no identity, no location.</b> One link gives one number: "something changed near this line".</li>
+        <li><b>Busy rooms saturate it.</b> With many people moving, the score stays above the threshold. The fix is placement (corridor), not software.</li>
+        <li><b>Each room is different.</b> Walls, furniture and distance change the signal; the threshold may need tuning per room.</li>
+        <li><b>Depends on the hotspot.</b> 2.4 GHz only; some phones ignore pings (switch the traffic source to DNS or Wi-Fi raw); other heavy Wi-Fi traffic and Bluetooth can reduce CSI occupancy.</li>
+        <li><b>Small real dataset.</b> 8 minutes, one room, one position, one person. The 65 % classifier result needs more recordings before anyone should rely on it.</li>
+        <li><b>A walker away from the line is half-invisible:</b> only 39 % of real walking readings were MOTION. Place the link across the path people actually take.</li>
+        <li><b>WSM weights are judgement</b>, not learned. They are visible and editable on purpose.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Ethics and privacy</h3>
+      <ul class="mini">
+        <li><b>Private by design, not private by default.</b> No images are recorded, but motion logs can still reveal when someone sleeps, comes home, or is alone.</li>
+        <li><b>Data minimisation:</b> only the score and the decisions are stored, locally, in CSV. Nothing goes to a cloud; Telegram is off by default and sends only the decision text and a dashboard picture.</li>
+        <li><b>Consent and notice:</b> tell the people in the sensed area. Sensing through a wall can reach a neighbour's space; don't aim links at rooms you have no right to monitor.</li>
+        <li><b>Security:</b> ESPectre's local API has no password; it is meant for a trusted network. A personal hotspot with a strong password is that network. The Telegram token lives only in an environment variable.</li>
+        <li><b>Not safety-certified:</b> never the only protection for people or property.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 11 FUTURE ============================== -->
+<section style="margin-top:22px">
+  <div class="chapter-head"><div class="num">11</div><div class="t"><div class="eyebrow">If there were more time</div><h2>Future work</h2></div></div>
+  <div class="grid2">
+    <ul class="mini">
+      <li><b>Raw CSI on the laptop</b> (ESPectre's <code>collect</code> CLI, NPZ datasets): train on per-subcarrier features or the CSI "image" itself with a small CNN, and compare with the score-based classifier.</li>
+      <li><b>Two or more boards</b> (ESPectre supports board-to-board links): several sensing lines give coarse location ("door / desk / window") and sensor-level fusion in the DSS.</li>
+      <li><b>Breathing rate</b> from the slow CSI oscillation of a still person: a much stronger presence signal for R5.</li>
+    </ul>
+    <ul class="mini">
+      <li><b>AHP-derived weights</b> for the risk model, and a sensitivity analysis showing how decisions change with each weight.</li>
+      <li><b>Learn the routine:</b> occupancy statistics per hour from the CSV logs → adaptive "unusual activity" rules instead of a fixed night window.</li>
+      <li><b>Home Assistant / MQTT</b> integration (built into ESPectre) to actually switch the lights and AC that R2 recommends.</li>
+      <li><b>IEEE 802.11bf hardware:</b> sensing from ordinary routers and phones, with no extra board.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================== 12 VIVA ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">12</div><div class="t"><div class="eyebrow">Understand it, don't memorise it</div><h2>Viva prep: likely questions &amp; answers</h2></div></div>
+  <div class="two-col">
+    <div class="qa"><div class="q">What is CSI, and why does it change when someone moves?</div><div class="a">For every packet the receiver estimates how each of the 52 OFDM subcarriers arrived (amplitude and phase), the channel state. The signal arrives along several paths; a body changes the length of some of them, so the sum changes. Movement makes it change from packet to packet.</div></div>
+    <div class="qa"><div class="q">Why do you need the phone?</div><div class="a">CSI is measured on <i>received</i> packets. The phone is the access point: the board pings it ~100 times a second and measures every reply. It is also the network the laptop uses to read the results.</div></div>
+    <div class="qa"><div class="q">Why only 2.4 GHz?</div><div class="a">The classic ESP32 radio is 2.4 GHz only, and ESPectre's detectors were trained and validated on 2.4 GHz 802.11n (HT20) channels.</div></div>
+    <div class="qa"><div class="q">What did you build yourself?</div><div class="a">The whole laptop side: the API client, the DSS (rules, timers, latch, explanations, WSM risk), dashboard, logging, Telegram, the simulator and fake board, the optional classifier, room profiles, setup scripts, 36 tests and the documents. The firmware is ESPectre, used unchanged.</div></div>
+    <div class="qa"><div class="q">How does the board decide "motion"?</div><div class="a">Turbulence features over a 1 s window → a detector score (two features, or an 8-feature MLP) → compared with a threshold every 250 ms → 4 hits in a row switch to MOTION, 3 misses switch back.</div></div>
+    <div class="qa"><div class="q">Why rules and not machine learning for the DSS?</div><div class="a">Explainability and accountability: each alert can be traced to a rule and numbers. There is no labelled "decision" data to learn from, and rules are easy to test and to change for a new scenario.</div></div>
+    <div class="qa"><div class="q">What are the grace period and the latch for?</div><div class="a">Sensors are noisy. The grace period (2 s) keeps one calm reading from resetting a timer. The latch keeps the intruder alarm on for 10 s after the movement stops, so it doesn't blink while someone pauses.</div></div>
+    <div class="qa"><div class="q">How is the risk computed, and what's wrong with it?</div><div class="a">A Weighted Sum Model of 5 criteria scaled 0..1, weights summing to 100. Weaknesses: compensatory, assumes independent criteria, weights are judgement (AHP would be more formal).</div></div>
+    <div class="qa"><div class="q">Can it detect someone sitting still?</div><div class="a">Not reliably: it detects change. A breathing person changes the signal only slightly. On the real board ESPectre's score is ~0 for a still person, so the trained classifier is what stops R2 calling the room empty (R5 fired at 42 s in the replay). Still experimental.</div></div>
+    <div class="qa"><div class="q">How did you evaluate the classifier?</div><div class="a">3 s windows, 10 features, Random Forest; each recording split in time (70 / 30) so test windows never overlap training ones; compared with ESPectre alone; reported a confusion matrix. Real data: 65 % vs 48 % (simulated: 99 % vs 59 %), and I can explain the errors: a noisy "empty" label and pauses while walking.</div></div>
+    <div class="qa"><div class="q">Why is "still" the hardest class?</div><div class="a">A still person far from the link changes the signal almost as little as an empty room. The confusion matrix shows exactly that: still → empty errors.</div></div>
+    <div class="qa"><div class="q">What if the board is unplugged during the demo?</div><div class="a">After 5 s, R4 SENSOR FAULT, and the risk rises if armed. The client keeps retrying, and data resumes on its own when the board is back.</div></div>
+    <div class="qa"><div class="q">Why does it work through a wall?</div><div class="a">2.4 GHz radio passes through plasterboard and doors with moderate loss, so a body on the other side still changes the paths the receiver sees. Concrete and metal attenuate much more.</div></div>
+    <div class="qa"><div class="q">Is it really private?</div><div class="a">No images or audio exist. But presence data is personal: it reveals routines. So data stays local, Telegram is opt-in, and people should be told.</div></div>
+    <div class="qa"><div class="q">What is IEEE 802.11bf?</div><div class="a">The 2025 Wi-Fi amendment for WLAN Sensing: it standardises how devices request and report channel measurements for sensing, so future routers can do this without extra boards.</div></div>
+    <div class="qa"><div class="q">How does the app find and talk to the board?</div><div class="a">It scans the hotspot's /24 network for port 62587 and asks <code>/espectre/v1/device</code>. Then it reads the Server-Sent Events stream <code>/espectre/v1/events</code>, sending the Origin header the firmware accepts.</div></div>
+  </div>
+</section>
+
+<!-- ============================== 13 GLOSSARY ============================== -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">13</div><div class="t"><div class="eyebrow">Plain-English definitions</div><h2>Glossary</h2></div></div>
+  <table class="compact">
+    <tr><td><b>CSI</b></td><td>Channel State Information: how each subcarrier of a received packet arrived (strength and delay).</td></tr>
+    <tr><td><b>OFDM / subcarrier</b></td><td>Wi-Fi splits a channel into many narrow sub-frequencies sent at once; a 20 MHz channel has 52 data subcarriers.</td></tr>
+    <tr><td><b>Multipath</b></td><td>The same signal arriving along several paths (direct, reflected) that add up at the receiver.</td></tr>
+    <tr><td><b>AGC</b></td><td>Automatic gain control: the radio's volume knob. ESPectre normalises so its jumps aren't mistaken for motion.</td></tr>
+    <tr><td><b>Hotspot / AP</b></td><td>Access point: the phone sharing its connection as a Wi-Fi network.</td></tr>
+    <tr><td><b>ESPectre</b></td><td>Open-source (GPLv3) firmware that turns an ESP32 into a Wi-Fi motion sensor.</td></tr>
+    <tr><td><b>API / SSE</b></td><td>Application Programming Interface; Server-Sent Events: a web connection that stays open while the board pushes events.</td></tr>
+    <tr><td><b>Threshold</b></td><td>The score above which a reading counts as motion.</td></tr>
+    <tr><td><b>Hit filter / hysteresis</b></td><td>Several readings in a row are needed to change state (4 on, 3 off), so one noisy reading can't.</td></tr>
+    <tr><td><b>MLP</b></td><td>Multi-layer perceptron: a small neural network (ESPectre's High Accuracy detector).</td></tr>
+    <tr><td><b>Random Forest</b></td><td>Many decision trees trained on random subsets that vote on the class.</td></tr>
+    <tr><td><b>Confusion matrix</b></td><td>Table of true class vs predicted class; the diagonal holds the correct answers.</td></tr>
+    <tr><td><b>Precision / recall</b></td><td>Of the windows called X, how many were X / of the real X, how many were found.</td></tr>
+    <tr><td><b>DSS</b></td><td>Decision Support System: turns data into recommended actions for a human who decides.</td></tr>
+    <tr><td><b>Knowledge base / inference engine</b></td><td>The rules / the part that applies them to the current facts.</td></tr>
+    <tr><td><b>Explanation facility</b></td><td>The part of a DSS that says why it reached a decision.</td></tr>
+    <tr><td><b>Persistence timer / grace period</b></td><td>How long a condition has held / how long it may briefly fail without resetting.</td></tr>
+    <tr><td><b>Latch</b></td><td>An alarm that stays on for a while after its cause disappears.</td></tr>
+    <tr><td><b>Cool-down</b></td><td>Minimum time before the same alert is sent again.</td></tr>
+    <tr><td><b>WSM / MCDA</b></td><td>Weighted Sum Model, the simplest Multi-Criteria Decision Analysis method: Σ weight × criterion.</td></tr>
+    <tr><td><b>PIR</b></td><td>Passive infrared motion sensor (the usual "light switch" sensor); it also misses still people.</td></tr>
+    <tr><td><b>IEEE 802.11bf</b></td><td>The 2025 Wi-Fi standard amendment for WLAN Sensing.</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 14 FILES ============================== -->
+<section style="margin-top:22px">
+  <div class="chapter-head"><div class="num">14</div><div class="t"><div class="eyebrow">Everything that came with this report</div><h2>Folder contents &amp; sources</h2></div></div>
+  <div class="grid2">
+<div class="folder">WiFi_Radar/
+├─ <b>SETUP_WINDOWS.bat</b> · setup_linux.sh  <span class="d">install</span>
+├─ <b>START_WINDOWS.bat</b> · start_linux.sh  <span class="d">menu</span>
+├─ <b>config.py</b>            <span class="d">all settings</span>
+├─ wifi_radar.py        <span class="d">entry point</span>
+├─ decision_engine.py   <span class="d">the DSS</span>
+├─ radar_app.py · espectre_client.py
+├─ simulator.py · fake_board.py
+├─ dashboard.py · session_logger.py
+├─ activity_classifier.py · train_classifier.py
+├─ environments.py · train_environment.py
+├─ telegram_*.py · find_board.py · check_usb.py
+├─ setup_env.py · menu.py · portable.py
+├─ tests/               <span class="d">36 tests</span>
+├─ documents/           <span class="d">this report, guides,</span>
+│                       <span class="d">slides, test sheets</span>
+├─ README.md · FIRMWARE.md · TEST_PLAN.md …
+├─ logs/ · charts/ · snapshots/ · recordings/
+├─ models/ · environments/   <span class="d">trained</span>
+└─ report_source/ · docs_source/ · shopping_list/</div>
+    <div>
+      <h3>Sources (checked 30 November 2026)</h3>
+      <ul class="sources">
+        <li>F. Pace, <b>ESPectre</b>, GitHub <code>francescopace/espectre</code> (release 3.2.x): README, <code>docs/API.md</code> (Direct HTTP, SSE, port 62587), <code>docs/ALGORITHMS.md</code>, <code>docs/SETUP.md</code>, <code>docs/TROUBLESHOOTING.md</code>, <code>docs/performance/README.md</code> (report of 1 Nov 2026). Tools: espectre.dev/tools/flash, /monitor.</li>
+        <li>Espressif, <b>ESP-CSI</b>: CSI on ESP32, GitHub <code>espressif/esp-csi</code>.</li>
+        <li>IEEE Std 802.11bf-2025, <i>Enhancements for Wireless LAN Sensing</i>.</li>
+        <li>Y. Ma, G. Zhou, S. Wang, "WiFi Sensing with Channel State Information: A Survey", <i>ACM Computing Surveys</i> 52(3), 2019.</li>
+        <li>D. Halperin et al., "Tool release: gathering 802.11n traces with channel state information", <i>ACM SIGCOMM CCR</i> 41(1), 2011.</li>
+        <li>E. Triantaphyllou, <i>Multi-Criteria Decision Making Methods: A Comparative Study</i>, Springer, 2000 (WSM, AHP).</li>
+        <li>R. Sharda, D. Delen, E. Turban, <i>Business Intelligence, Analytics, and Data Science: A Managerial Perspective</i> (DSS components: knowledge base, inference, explanation).</li>
+        <li>L. Breiman, "Random Forests", <i>Machine Learning</i> 45, 2001; scikit-learn <code>RandomForestClassifier</code> documentation.</li>
+        <li>Future Electronics Egypt, product pages for the ESP32 30-pin board and USB-C cable (prices checked 30 Nov 2026).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout info"><div class="ttl"><span class="icon">i</span>Rebuilding this report</div>
+    <p class="mini"><code>python report_source/make_figures.py</code> (charts, screenshots, classifier) then <code>python report_source/build_report.py</code> (HTML → PDF with headless Chrome).</p>
+  </div>
+</section>
+
+</body>
+</html>

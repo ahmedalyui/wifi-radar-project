@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 270" font-family="Inter, Noto Sans, sans-serif">
+  <defs>
+    <g id="phone"><rect x="-9" y="-15" width="18" height="30" rx="4" fill="#0f172a"/><rect x="-6" y="-11" width="12" height="20" rx="1.5" fill="#38bdf8"/></g>
+    <g id="esp"><rect x="-14" y="-10" width="28" height="20" rx="3" fill="#111827"/><rect x="-7" y="-6" width="14" height="10" rx="1" fill="#cbd5e1"/></g>
+    <g id="person"><circle cx="0" cy="-17" r="6" fill="#eb6834"/><path d="M0 -10 V 6 M0 6 L -7 18 M0 6 L 7 18 M -9 -4 L 9 -4" stroke="#eb6834" stroke-width="3.5" stroke-linecap="round"/></g>
+  </defs>
+  <g font-size="11">
+    <!-- A -->
+    <text x="4" y="16" font-size="12.5" font-weight="800" fill="#0f172a">A · Across a room</text>
+    <rect x="6" y="28" width="250" height="160" rx="4" fill="#f8fafc" stroke="#0f172a" stroke-width="4"/>
+    <use href="#phone" x="30" y="108"/><use href="#esp" x="228" y="108"/>
+    <path d="M42 108 H 212" stroke="#2a78d6" stroke-width="3" stroke-dasharray="7 5"/>
+    <use href="#person" x="130" y="120"/>
+    <path d="M144 96 h 20 m -6 -5 l 6 5 -6 5" stroke="#eb6834" stroke-width="2" fill="none"/>
+    <text x="131" y="64" text-anchor="middle" fill="#1e3a8a" font-weight="700">3–8 m sensing link</text>
+    <text x="6" y="208" font-weight="700" fill="#0f172a">Home security · office occupancy</text>
+    <text x="6" y="224" fill="#475569">anyone crossing near the link</text>
+    <text x="6" y="239" fill="#475569">changes the signal → R1 / R3 / R2</text>
+
+    <!-- B -->
+    <text x="284" y="16" font-size="12.5" font-weight="800" fill="#0f172a">B · Through a wall (class demo)</text>
+    <rect x="286" y="28" width="250" height="52" rx="3" fill="#ecfdf5" stroke="#0f172a" stroke-width="3"/>
+    <text x="296" y="44" font-size="10" fill="#065f46" font-weight="700">CORRIDOR</text>
+    <use href="#phone" x="306" y="62"/><use href="#esp" x="512" y="62"/>
+    <path d="M318 62 H 496" stroke="#2a78d6" stroke-width="3" stroke-dasharray="7 5"/>
+    <use href="#person" x="420" y="70"/>
+    <rect x="286" y="80" width="250" height="108" rx="3" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+    <path d="M286 80 H 536" stroke="#0f172a" stroke-width="7"/>
+    <rect x="460" y="76" width="34" height="8" fill="#fff"/>
+    <text x="296" y="98" font-size="10" fill="#475569" font-weight="700">CLASSROOM</text>
+    <g fill="#94a3b8">
+      <circle cx="320" cy="120" r="5"/><circle cx="350" cy="120" r="5"/><circle cx="380" cy="120" r="5"/><circle cx="410" cy="120" r="5"/><circle cx="440" cy="120" r="5"/><circle cx="470" cy="120" r="5"/><circle cx="500" cy="120" r="5"/>
+      <circle cx="320" cy="146" r="5"/><circle cx="350" cy="146" r="5"/><circle cx="380" cy="146" r="5"/><circle cx="410" cy="146" r="5"/><circle cx="440" cy="146" r="5"/><circle cx="470" cy="146" r="5"/><circle cx="500" cy="146" r="5"/>
+      <circle cx="320" cy="172" r="5"/><circle cx="350" cy="172" r="5"/><circle cx="380" cy="172" r="5"/><circle cx="410" cy="172" r="5"/><circle cx="440" cy="172" r="5"/><circle cx="470" cy="172" r="5"/><circle cx="500" cy="172" r="5"/>
+    </g>
+    <text x="286" y="208" font-weight="700" fill="#0f172a">Busy rooms: keep the link outside</text>
+    <text x="286" y="224" fill="#475569">fidgeting students are not on the link;</text>
+    <text x="286" y="239" fill="#475569">the walker in the corridor is → "sees" past the wall</text>
+
+    <!-- C -->
+    <text x="564" y="16" font-size="12.5" font-weight="800" fill="#0f172a">C · Bedroom / elderly care</text>
+    <rect x="566" y="28" width="250" height="160" rx="4" fill="#f8fafc" stroke="#0f172a" stroke-width="4"/>
+    <rect x="640" y="70" width="104" height="70" rx="8" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+    <rect x="646" y="76" width="26" height="58" rx="5" fill="#fff" stroke="#a5b4fc"/>
+    <circle cx="662" cy="105" r="7" fill="#eb6834"/>
+    <rect x="672" y="98" width="62" height="16" rx="7" fill="#eb6834" opacity="0.85"/>
+    <use href="#phone" x="600" y="105"/><use href="#esp" x="792" y="105"/>
+    <path d="M612 105 H 776" stroke="#2a78d6" stroke-width="3" stroke-dasharray="7 5"/>
+    <text x="692" y="164" text-anchor="middle" fill="#4c1d95" font-weight="700">breathing = tiny, steady change</text>
+    <text x="566" y="208" font-weight="700" fill="#0f172a">Care · privacy-sensitive rooms</text>
+    <text x="566" y="224" fill="#475569">no camera allowed here; R5 warns after</text>
+    <text x="566" y="239" fill="#475569">long stillness (experimental), R2 saves energy</text>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+{
+  "data": "real recordings",
+  "recordings": [
+    "environments/home/recordings/empty_20261130_164943.csv",
+    "environments/home/recordings/empty_20261130_165220.csv",
+    "environments/home/recordings/still_20261130_165526.csv",
+    "environments/home/recordings/walking_20261130_165751.csv"
+  ],
+  "window_s": 3,
+  "train_windows": 319,
+  "test_windows": 132,
+  "accuracy_random_forest": 0.6515151515151515,
+  "accuracy_espectre_alone": 0.4772727272727273,
+  "per_class": {
+    "empty": {
+      "precision": 0.977,
+      "recall": 0.636,
+      "f1-score": 0.771
+    },
+    "still": {
+      "precision": 0.58,
+      "recall": 0.879,
+      "f1-score": 0.699
+    },
+    "walking": {
+      "precision": 0.385,
+      "recall": 0.455,
+      "f1-score": 0.417
+    }
+  }
+}

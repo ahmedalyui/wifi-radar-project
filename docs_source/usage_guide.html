@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WiFi Radar: Usage Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../report_source/style.css">
+<link rel="stylesheet" href="docs.css">
+<style>
+  body { font-size: 10pt; }
+  .mini { font-size: 9pt; }
+  .term { font-size: 8.6pt; }
+</style>
+</head>
+<body>
+
+<div class="doc-head">
+  <div class="kicker">WiFi Radar · usage guide · Windows and Linux</div>
+  <h1>Install it, start it, <span>use it</span></h1>
+  <p>Everything you need, in order. No programming. About 15 minutes the first time, 10 seconds after that.</p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h4>You need</h4>
+    <ul class="mini">
+      <li>A laptop with <b>Windows 10/11</b> or <b>Linux</b> (Ubuntu 22.04 or newer).</li>
+      <li><b>Internet once</b>, for the first setup (it downloads about 150 MB).</li>
+      <li>For the live radar: the <b>ESP32 board</b> (already flashed with ESPectre), its USB cable or a phone charger, and a <b>phone hotspot on 2.4 GHz</b>.</li>
+      <li>Nothing else for the <b>simulator</b>: it works with no hardware at all.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>The 3 files you will use</h4>
+    <table class="compact">
+      <tr><th></th><th><span class="os win">WINDOWS</span></th><th><span class="os lin">LINUX</span></th></tr>
+      <tr><td>Install once</td><td><code>SETUP_WINDOWS.bat</code></td><td><code>./setup_linux.sh</code></td></tr>
+      <tr><td>Start</td><td><code>START_WINDOWS.bat</code></td><td><code>./start_linux.sh</code></td></tr>
+      <tr><td>Settings</td><td colspan="2"><code>config.py</code> (open with Notepad / any text editor)</td></tr>
+    </table>
+    <p class="mini">On Windows you just <b>double-click</b> the <code>.bat</code> files.</p>
+  </div>
+</div>
+
+<h2 style="margin-top:14px">1 · Install (once per laptop)</h2>
+
+<div class="grid2">
+  <div>
+    <h3><span class="os win">WINDOWS</span></h3>
+    <div class="big-step"><div class="n">1</div><div><h4>Install Python</h4><p class="mini">Go to <b>python.org/downloads</b>, download Python 3.12 (or 3.11 / 3.13). In the installer, <b>tick "Add python.exe to PATH"</b>, then <i>Install Now</i>. Skip this if Python is already installed.</p></div></div>
+    <div class="big-step"><div class="n">2</div><div><h4>Unzip the project</h4><p class="mini">Right-click <code>WiFi_Radar_Project.zip</code> → <i>Extract All</i> → e.g. into <b>Documents</b>. Don't run it from inside the zip.</p></div></div>
+    <div class="big-step"><div class="n">3</div><div><h4>Double-click <code>SETUP_WINDOWS.bat</code></h4><p class="mini">If Windows shows <i>"Windows protected your PC"</i>: click <b>More info</b> → <b>Run anyway</b> (it's our own script). Wait 2–5 minutes until it says <b>READY</b>.</p></div></div>
+  </div>
+  <div>
+    <h3><span class="os lin">LINUX</span></h3>
+    <div class="big-step"><div class="n">1</div><div><h4>Install Python's extras</h4><p class="mini">Ubuntu already has Python. Open a terminal and run:</p><div class="term">sudo apt install python3-venv python3-tk</div></div></div>
+    <div class="big-step"><div class="n">2</div><div><h4>Unzip the project</h4><div class="term">cd ~/Documents
+unzip WiFi_Radar_Project.zip
+cd WiFi_Radar</div></div></div>
+    <div class="big-step"><div class="n">3</div><div><h4>Run the setup</h4><div class="term">./setup_linux.sh</div><p class="mini">Wait until it says <b>READY</b>.</p></div></div>
+  </div>
+</div>
+
+<div class="grid2 newpage">
+  <div>
+    <h3 style="margin-top:0">What "ready" looks like</h3>
+<div class="term"><span class="dim">1. Python</span>
+  <span class="ok">[OK]</span>   Python 3.12.7
+  <span class="ok">[OK]</span>   Tk (window toolkit for the dashboard) is available
+<span class="dim">2. Virtual environment</span>
+  <span class="warn">[FIX]</span>  created the virtual environment .venv
+<span class="dim">3. Python packages</span>
+  <span class="warn">[FIX]</span>  installed the Python packages from requirements.txt
+<span class="dim">5. Trained models</span>
+  <span class="ok">[OK]</span>   model loads: environments/home/model.pkl
+<span class="dim">6. Self-test</span>
+  <span class="ok">[OK]</span>   the app runs (20 s simulator test, text mode)
+  <span class="ok">[OK]</span>   self-tests: 36 passed
+========================================
+ <span class="ok">READY.</span>  (2 thing(s) installed or repaired)</div>
+  </div>
+  <div>
+    <h3>If it says FAIL</h3>
+    <p class="mini">Every <b>[FAIL]</b> line is followed by <b>→ what to do</b>. Do that, then run the setup again: it only repairs what is missing, so running it twice is always safe.</p>
+    <table class="compact">
+      <tr><th>Message</th><th>Fix</th></tr>
+      <tr><td>Python 3 is not installed</td><td>step 1 (Windows: tick "Add to PATH")</td></tr>
+      <tr><td>Tk is missing</td><td>Windows: run the Python installer → Modify → tick "tcl/tk". Linux: <code>sudo apt install python3-tk</code></td></tr>
+      <tr><td>could not create the virtual environment</td><td>Linux: <code>sudo apt install python3-venv</code></td></tr>
+      <tr><td>could not install</td><td>no internet: connect to Wi-Fi <b>with internet</b> (not the radar hotspot)</td></tr>
+    </table>
+    <div class="callout info"><div class="ttl"><span class="icon">i</span>Check without changing anything</div><p class="mini"><code>SETUP_WINDOWS.bat --check</code> or <code>./setup_linux.sh --check</code>, or menu option 10.</p></div>
+  </div>
+</div>
+
+<!-- ======================================== 2 -->
+<h2 style="margin-top:14px">2 · Start it: the menu</h2>
+<p class="lead">Double-click <b><code>START_WINDOWS.bat</code></b> (Windows) or run <b><code>./start_linux.sh</code></b> (Linux). Type a number and press Enter.</p>
+<div class="grid2">
+<div class="term menu">========================================
+  WiFi Radar  ·  camera-free motion sensing + DSS
+  room: default (no room profile)
+========================================
+   1  Demo with the SIMULATOR (no hardware needed)
+   2  LIVE with the ESP32 - class demo (short timers)
+   3  LIVE with the ESP32 - normal use (5-minute timers)
+   4  Choose the room (environment profile)
+   5  Train the radar for a NEW room
+   6  Find the ESP32 on the network
+   7  Check the USB cable / driver (before flashing)
+   8  Set up Telegram alerts
+   9  Charts of the last session (for the report)
+  10  Check / repair the installation
+   0  Quit
+
+Choose a number: _</div>
+  <div>
+    <table class="compact">
+      <tr><th>Choose</th><th>When</th></tr>
+      <tr><td><b>1</b></td><td>First try, practice, or Plan B if the board fails. Clearly a simulation.</td></tr>
+      <tr><td><b>2</b></td><td>The class demo with the real board ("room empty" after 30 s instead of 5 min).</td></tr>
+      <tr><td><b>3</b></td><td>Real use: an office, a lab overnight.</td></tr>
+      <tr><td><b>4</b> / <b>5</b></td><td>Using it in a new place (section 5).</td></tr>
+      <tr><td><b>6</b></td><td>The app can't find the board.</td></tr>
+      <tr><td><b>7</b></td><td>Before flashing a new board.</td></tr>
+      <tr><td><b>8</b></td><td>Once, to get alerts on your phone (Telegram guide).</td></tr>
+      <tr><td><b>9</b></td><td>After a session, to make charts for the report.</td></tr>
+      <tr><td><b>10</b></td><td>Something seems broken.</td></tr>
+    </table>
+  </div>
+</div>
+
+<h2 class="newpage">3 · Try it now, without the board (option 1)</h2>
+<div class="grid2">
+  <div>
+    <p class="mini">A window opens and plays a 4-minute story that triggers every rule. You can also act yourself:</p>
+    <table class="compact">
+      <tr><th>Key</th><th>Does</th></tr>
+      <tr><td><span class="kbd">m</span></td><td>someone walks through the (simulated) room</td></tr>
+      <tr><td><span class="kbd">a</span></td><td>ARM / disarm (armed + motion = INTRUDER)</td></tr>
+      <tr><td><span class="kbd">s</span></td><td>save a picture of the screen in <code>snapshots/</code></td></tr>
+      <tr><td><span class="kbd">t</span></td><td>send a Telegram test message</td></tr>
+      <tr><td><span class="kbd">c</span></td><td>recalibrate the board (only the "lightweight" detector)</td></tr>
+      <tr><td><span class="kbd">q</span></td><td>quit (back to the menu)</td></tr>
+    </table>
+    <p class="mini">Click on the window first so it receives the keys.</p>
+  </div>
+  <div class="callout warn"><div class="ttl"><span class="icon">!</span>Always say when it's simulated</div><p class="mini">The window's top-right corner says <b>SIMULATOR</b>. Never present simulated numbers as real measurements. Logs and charts made from the simulator are stamped "sim" / "SIMULATED DATA" automatically.</p></div>
+</div>
+
+<h3 style="margin-top:16px">The five rules, in plain words</h3>
+<table>
+  <tr><th>Rule</th><th>When</th><th>You see</th><th>What to do</th></tr>
+  <tr><td><span class="lvl l-alert">R1</span> INTRUDER</td><td>ARMED (key <span class="kbd">a</span>) and movement for 3 s</td><td>red ALERT, Telegram with a picture</td><td>check the room</td></tr>
+  <tr><td><span class="lvl l-info">R2</span> ROOM EMPTY</td><td>no movement for 5 min (demo: 30 s)</td><td>blue INFO</td><td>switch off lights and AC</td></tr>
+  <tr><td><span class="lvl l-ok">R3</span> ROOM IN USE</td><td>movement while disarmed</td><td>green OK</td><td>nothing (it is logged)</td></tr>
+  <tr><td><span class="lvl l-warn">R4</span> SENSOR FAULT</td><td>no data from the board for 5 s</td><td>orange WARNING</td><td>check the board's power and hotspot</td></tr>
+  <tr><td><span class="lvl l-warn">R5</span> LONG STILLNESS</td><td>signs of a still person for 10 min (demo: 40 s)</td><td>orange WARNING</td><td>check on the person (experimental)</td></tr>
+</table>
+
+<!-- ======================================== 4 -->
+<h2 class="newpage">4 · Use it with the real board (options 2 and 3)</h2>
+<div class="grid2">
+  <div>
+    <div class="big-step"><div class="n">1</div><div><h4>Phone hotspot on 2.4 GHz</h4><p class="mini"><b>Android</b>: Settings → Hotspot → Wi-Fi hotspot → <i>AP band: 2.4 GHz</i>. <b>iPhone</b>: Personal Hotspot → turn on <i>Maximize Compatibility</i>. Use the same hotspot name and password the board was flashed with. Mobile data ON if you want Telegram alerts.</p></div></div>
+    <div class="big-step"><div class="n">2</div><div><h4>Power the board</h4><p class="mini">USB cable to the laptop, or any phone charger / power bank. Put it <b>3–8 m from the phone</b>; people should walk <i>between</i> them. The board joins the hotspot by itself in about 10 s.</p></div></div>
+    <div class="big-step"><div class="n">3</div><div><h4>Connect the laptop to the same hotspot</h4><p class="mini">The laptop and the board must be on the <b>same</b> network. (The hotspot is for sensing; it may have no internet.)</p></div></div>
+    <div class="big-step"><div class="n">4</div><div><h4>Close every espectre.dev tab</h4><p class="mini">The board allows only 2 viewers.</p></div></div>
+    <div class="big-step"><div class="n">5</div><div><h4>Menu option 2</h4><p class="mini">The app finds the board (≈ 3 s) and opens the dashboard. The top-right corner says <b>LIVE ESP32 · its IP</b>.</p></div></div>
+  </div>
+  <div>
+    <figure><img class="shot" src="../snapshots/intruder_20261201_121913.png"><figcaption><span class="realtag">REAL DATA</span> 1 Dec 2026: the system was ARMED and someone walked in. After 3 s of motion: INTRUDER, risk 70/100.</figcaption></figure>
+    <h3>Reading the dashboard</h3>
+    <ol class="mini">
+      <li><b>Graph</b> (left): the motion score from the Wi-Fi signal; the orange dashed line is the threshold; red bands = the board says MOTION.</li>
+      <li><b>Big box</b> (right): the current decision, its colour (green OK, blue INFO, orange WARNING, red ALERT) and <b>what to do</b>.</li>
+      <li><b>Why</b>: the reasons, with the real numbers.</li>
+      <li><b>Risk bar</b>: 0–100, coloured by what adds to it (armed, intensity, persistence, night, blind).</li>
+      <li><b>Facts</b> and <b>recent decisions</b>: timers, classifier answer, history.</li>
+    </ol>
+  </div>
+</div>
+
+
+<!-- ======================================== 5 -->
+<h2 class="newpage">5 · Use it in a new room (options 5 and 4)</h2>
+<p class="lead">Every room reflects Wi-Fi differently. Training the radar <b>in the room where you will use it</b> (classroom, lab, corridor) makes the "empty / still / walking" answer and the still-person rule work much better. It takes about 8 minutes.</p>
+<div class="grid2">
+  <div>
+    <div class="big-step"><div class="n">1</div><div><h4>Put everything in its final place</h4><p class="mini">Board and phone exactly where they will be during use, laptop on the hotspot.</p></div></div>
+    <div class="big-step"><div class="n">2</div><div><h4>Menu option 5</h4><p class="mini">Type a room name (e.g. <code>classroom</code>), choose <b>1 = real board</b>, keep 120 seconds.</p></div></div>
+    <div class="big-step"><div class="n">3</div><div><h4>Follow the 3 instructions</h4><p class="mini"><b>EMPTY</b>: leave the room and close the door (20 s countdown to get out). <b>STILL</b>: sit still on a chair 1–2 m from the phone–board line. <b>WALKING</b>: walk around, crossing the line often. A beep marks the start and the end of each recording.</p></div></div>
+    <div class="big-step"><div class="n">4</div><div><h4>Read the result</h4><p class="mini">It prints the accuracy and the settings it tuned. Below 60 %? Run option 5 again with the <b>same name</b>: it adds a second round and retrains on everything.</p></div></div>
+    <div class="big-step"><div class="n">5</div><div><h4>Use it</h4><p class="mini">Menu option 4 → choose the room. Options 2 and 3 then use it (the dashboard shows <i>room 'classroom'</i>). To make it permanent: in <code>config.py</code> set <code>ACTIVE_ENVIRONMENT = "classroom"</code>.</p></div></div>
+  </div>
+  <div>
+<div class="term">========================================
+ Room 'home' is trained
+========================================
+ Recordings: 4   seconds: {'empty': 239.1, 'still': 119.6, 'walking': 119.3}
+ Classifier accuracy: 65%   (ESPectre alone: 48%)
+   empty    recognised 64% of the time
+   still    recognised 88% of the time
+   walking  recognised 46% of the time
+ Tuned settings (used automatically with --env):
+   PRESENCE_MIN_RATIO   = 0.011
+   BOARD_THRESHOLD      = keep config.py value
+ - Still person vs empty room: a 10 s average >= 0.005
+   separates them in 89% of cases (balanced) ...
+ - Empty room is quiet (false motion 5% of readings) ...
+
+ Use it:  python wifi_radar.py --env home --demo</div>
+    <p class="mini muted"><span class="realtag">REAL DATA</span> The real output for the home recordings of 30 Nov. Your room's numbers will differ.</p>
+    <div class="callout tip"><div class="ttl"><span class="icon">✓</span>Already there: <code>home</code></div><p class="mini">The recordings made at home on 30 Nov are the first room profile. Use it as an example: menu 4 → <code>home</code>.</p></div>
+    <div class="callout info"><div class="ttl"><span class="icon">i</span>No board? Practise</div><p class="mini">Option 5 → choice <b>2</b> makes a SIMULATED practice room in a second. It only works with the simulator (option 1).</p></div>
+  </div>
+</div>
+
+<h2 class="newpage">6 · Telegram alerts (optional)</h2>
+<p class="mini">Get INTRUDER, SENSOR FAULT and LONG STILLNESS on your phone, with a picture of the dashboard. One-time setup, 5 minutes: menu <b>option 8</b>, step by step in <b>Telegram_Setup_Guide.pdf</b>. During the demo the phone hotspot needs <b>mobile data on</b> for alerts to leave the laptop.</p>
+
+<!-- ======================================== 7 -->
+<h2 style="margin-top:14px">7 · When something goes wrong</h2>
+<table>
+  <tr><th>What you see</th><th>Why</th><th>Fix</th></tr>
+  <tr><td>"No ESPectre board found"</td><td>laptop not on the hotspot, board off, hotspot on 5 GHz</td><td>check the 3 things; menu option 6; on the phone's hotspot screen the board appears as <i>espressif</i> or <i>espectre-…</i></td></tr>
+  <tr><td>"port 62587 is closed"</td><td>wrong IP, or the board is still starting</td><td>wait 10 s; option 6</td></tr>
+  <tr><td>"board is busy (HTTP 503)"</td><td>espectre.dev Monitor tab open</td><td>close it, wait 10 s</td></tr>
+  <tr><td>SENSOR FAULT while the board is on</td><td>too far from the phone, or the phone blocks ping</td><td>move it closer (3–8 m); FIRMWARE.md step 5 (traffic source)</td></tr>
+  <tr><td>MOTION all the time</td><td>busy room, fans, people</td><td>move the board/phone link to a doorway or corridor; ask "freeze 10 s"; train the room (section 5); or set <code>BOARD_THRESHOLD = 0.7</code> in config.py</td></tr>
+  <tr><td>No window, only text</td><td>Tk missing</td><td>run the setup again: it tells you how</td></tr>
+  <tr><td>"Missing Python package"</td><td>started without the setup</td><td>use START_WINDOWS.bat / start_linux.sh, or run the setup</td></tr>
+  <tr><td>Keys do nothing</td><td>the window is not selected</td><td>click on the window once</td></tr>
+  <tr><td>Linux: "Permission denied" on <code>./setup_linux.sh</code></td><td>the unzip tool dropped the run permission</td><td>run <code>bash setup_linux.sh</code> once: it fixes the others</td></tr>
+  <tr><td>Windows: "protected your PC"</td><td>SmartScreen, new script</td><td>More info → Run anyway</td></tr>
+  <tr><td>Classifier "could not be loaded"</td><td>made with another scikit-learn version</td><td>option 10, or <code>setup_env.py --retrain</code></td></tr>
+</table>
+
+<h3 class="newpage">Flashing a new board (only if you get a new ESP32)</h3>
+<div class="grid2">
+  <div>
+    <ol class="mini">
+      <li>Plug it in with a <b>data</b> cable (not charge-only), then menu <b>option 7</b>.</li>
+      <li><span class="os win">WINDOWS</span> If it says <i>no driver</i>, install the one it links (our board's chip is the <b>CH9102 → CH343 driver</b>), unplug and replug.<br><span class="os lin">LINUX</span> If it says <i>dialout</i>: <code>sudo usermod -aG dialout $USER</code>, then log out and in.</li>
+      <li>Open <b>espectre.dev/tools/flash</b> in <b>Chrome or Edge</b> (not Firefox), choose <i>Native</i> firmware, Connect, erase, install, then give it the hotspot name and password.</li>
+    </ol>
+  </div>
+  <p class="mini">Full illustrated steps with "what you should see" after each one: <code>FIRMWARE.md</code> in the project folder. On Windows the port is called <b>COM3</b> (or another number) instead of <code>/dev/ttyACM0</code>.</p>
+</div>
+
+<h3>Where your files are</h3>
+<table class="compact">
+  <tr><td><code>logs/</code></td><td>one CSV per session (open in Excel) + one with every decision</td><td><code>snapshots/</code></td><td>pictures (key <span class="kbd">s</span>, and every ALERT)</td></tr>
+  <tr><td><code>charts/</code></td><td>charts from option 9</td><td><code>environments/</code></td><td>trained rooms</td></tr>
+  <tr><td><code>config.py</code></td><td>all settings, with explanations</td><td><code>documents/</code></td><td>all PDFs and the slides</td></tr>
+</table>
+
+<h3>For advanced users: commands</h3>
+<table class="compact">
+  <tr><th><span class="os win">WINDOWS</span> (in the project folder)</th><th><span class="os lin">LINUX</span></th><th>Does</th></tr>
+  <tr><td><code>radar.bat wifi_radar.py --sim --demo</code></td><td><code>./radar.sh wifi_radar.py --sim --demo</code></td><td>simulator</td></tr>
+  <tr><td><code>radar.bat wifi_radar.py --demo --env home</code></td><td><code>./radar.sh wifi_radar.py --demo --env home</code></td><td>live, a room profile</td></tr>
+  <tr><td><code>radar.bat wifi_radar.py --host 10.0.0.5</code></td><td><code>./radar.sh wifi_radar.py --host 10.0.0.5</code></td><td>live, known IP</td></tr>
+  <tr><td><code>radar.bat train_environment.py lab --seconds 90</code></td><td><code>./radar.sh train_environment.py lab --seconds 90</code></td><td>train a room</td></tr>
+  <tr><td><code>radar.bat -m pytest -q</code></td><td><code>./radar.sh -m pytest -q</code></td><td>36 self-tests</td></tr>
+</table>
+<p class="mini">Every script explains its options with <code>--help</code>.</p>
+
+</body>
+</html>

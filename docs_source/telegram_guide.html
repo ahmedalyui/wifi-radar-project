@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WiFi Radar: Telegram Setup Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../report_source/style.css">
+<link rel="stylesheet" href="docs.css">
+<style>
+  body { font-size: 10pt; }
+  .mini { font-size: 9.2pt; }
+  .phone { background:#e7f0f8; border-radius:14px; padding:10px 12px; font-size:8.8pt; }
+  .bubble { background:#fff; border-radius:10px; padding:7px 9px; margin:5px 0; box-shadow:0 1px 1px rgba(0,0,0,.08); white-space:pre-wrap; font-family: Inter, sans-serif; }
+  .bubble.me { background:#dcf8c6; margin-left:30%; }
+  .bubble .who { display:block; font-weight:700; color:#2a78d6; font-size:8pt; }
+  ul.check { list-style:none; padding-left:0; }
+</style>
+</head>
+<body>
+
+<div class="doc-head">
+  <div class="kicker">WiFi Radar · Telegram setup guide · 5 minutes, once per laptop</div>
+  <h1>Alerts on your <span>phone</span></h1>
+  <p>When the radar raises an INTRUDER alert (or loses its sensor, or sees a long stillness), Telegram sends you the reason and a picture of the dashboard.</p>
+</div>
+
+<div class="grid2">
+  <div>
+    <h3 style="margin-top:0">What you will receive</h3>
+    <div class="phone">
+      <div class="bubble"><span class="who">WiFi Radar bot</span>
+🚨 WiFi Radar ALERT: INTRUDER
+Action: Check the room now (alert sent)
+Why:
+• system is ARMED (nobody should be here)
+• motion score 1.00 &gt; threshold 0.50
+• motion for 3.0 s (rule needs 3 s)
+Risk: 70/100 (HIGH)
+12:19:13</div>
+      <div class="bubble"><span class="who">WiFi Radar bot</span>
+⚠️ WiFi Radar WARNING: SENSOR FAULT
+Action: Check the board's power and that it is on the hotspot
+…</div>
+    </div>
+    <p class="mini muted">The INTRUDER message comes with a picture of the dashboard.</p>
+  </div>
+  <div>
+    <h3 style="margin-top:0">You need</h3>
+    <ul class="mini">
+      <li><b>Telegram</b> on your phone (free).</li>
+      <li>WiFi Radar <b>installed</b> on the laptop (Usage Guide, section 1).</li>
+      <li><b>Internet on the laptop</b> while you do this setup: use normal Wi-Fi, not the radar hotspot.</li>
+      <li>Later, during use: the phone hotspot must have <b>mobile data ON</b>, or alerts can't leave the laptop.</li>
+    </ul>
+    <h3>Which events send a message</h3>
+    <table class="compact">
+      <tr><td><span class="lvl l-alert">R1</span> INTRUDER</td><td>yes, with a picture</td></tr>
+      <tr><td><span class="lvl l-warn">R4</span> SENSOR FAULT</td><td>yes</td></tr>
+      <tr><td><span class="lvl l-warn">R5</span> LONG STILLNESS</td><td>yes</td></tr>
+      <tr><td><span class="lvl l-info">R2</span> / <span class="lvl l-ok">R3</span></td><td>no (only on the screen and in the log)</td></tr>
+    </table>
+    <p class="mini">The same alert is sent at most <b>once a minute</b>, so your phone is not flooded.</p>
+  </div>
+</div>
+
+<h2 style="margin-top:12px">Step 1 · Create your bot (on the phone)</h2>
+<div class="grid2">
+  <div>
+    <ol class="mini">
+      <li>In Telegram, search for <b>@BotFather</b> (the official one, with a blue tick) and open it.</li>
+      <li>Send <code>/newbot</code>.</li>
+      <li>Send a <b>name</b>, e.g. <i>WiFi Radar</i>.</li>
+      <li>Send a <b>username</b> that ends in <b>bot</b>, e.g. <i>wifiradar_team3_bot</i> (it must be unique; try another if it's taken).</li>
+      <li>BotFather answers with a <b>token</b>: a long line like <code>123456789:AAH…xyz</code>. <b>Copy it</b> (tap it). Send it to your laptop in a private way (e.g. Telegram's "Saved Messages" opened on the laptop).</li>
+    </ol>
+    <div class="callout danger"><div class="ttl"><span class="icon">!</span>The token is a password</div><p class="mini">Anyone with it can send messages as your bot. Never put it in the report, slides, code or a group chat. If it leaks: BotFather → <code>/revoke</code> → choose the bot → new token → run step 3 again.</p></div>
+  </div>
+  <div class="phone">
+    <div class="bubble me">/newbot</div>
+    <div class="bubble"><span class="who">BotFather</span>Alright, a new bot. How are we going to call it? Please choose a name for your bot.</div>
+    <div class="bubble me">WiFi Radar</div>
+    <div class="bubble"><span class="who">BotFather</span>Good. Now let's choose a username for your bot. It must end in `bot`.</div>
+    <div class="bubble me">wifiradar_team3_bot</div>
+    <div class="bubble"><span class="who">BotFather</span>Done! … Use this token to access the HTTP API:
+<b>123456789:AAH••••••••••••••••••••xyz</b></div>
+  </div>
+</div>
+
+<h2 class="newpage">Step 2 · Say "hi" to your bot</h2>
+<div class="grid2">
+  <div>
+    <h3><b>Just me</b> (one phone)</h3>
+    <ol class="mini">
+      <li>Tap the link BotFather gave you (<code>t.me/your_bot_name</code>), or search for your bot's username.</li>
+      <li>Press <b>Start</b>, then send <b>hi</b>.</li>
+    </ol>
+    <p class="mini">The bot won't answer yet. That's normal: the laptop will read your "hi" in step 3 to learn where to send alerts.</p>
+  </div>
+  <div>
+    <h3><b>The whole team</b> (a group)</h3>
+    <ol class="mini">
+      <li>Create a Telegram group with your teammates (or use an existing one).</li>
+      <li>Group → Add members → search your bot's username → add it.</li>
+      <li>In the group, send <code>/start@your_bot_name</code> (with your bot's real username).</li>
+    </ol>
+    <p class="mini">Bots in groups only see commands addressed to them, which is why you send the <code>/start@…</code> line instead of "hi".</p>
+  </div>
+</div>
+
+<h2 style="margin-top:12px">Step 3 · Connect the laptop (menu option 8)</h2>
+<div class="grid2">
+  <div>
+    <ol class="mini">
+      <li>Laptop on normal Wi-Fi <b>with internet</b>.</li>
+      <li>Start the menu: <code>START_WINDOWS.bat</code> / <code>./start_linux.sh</code> → <b>8</b>.</li>
+      <li>Paste the token and press Enter. <b>Nothing appears while you paste</b>: it is hidden on purpose.
+        <ul>
+          <li><span class="os win">WINDOWS</span> right-click in the black window pastes (or Ctrl+V in Windows Terminal).</li>
+          <li><span class="os lin">LINUX</span> Ctrl+Shift+V.</li>
+        </ul></li>
+      <li>If the bot has more than one chat (you + the team group), type the number of the one that should receive the alerts.</li>
+      <li>Your phone receives <i>"✅ WiFi Radar is connected to this chat"</i>. Done.</li>
+    </ol>
+  </div>
+<div class="term">Paste the bot token (hidden) and press Enter:
+
+The bot has messages from:
+  1  private chat with You
+  2  group 'WiFi Radar team'
+Send alerts to which one? [2]: 2
+
+Done. Bot @wifiradar_team3_bot -&gt; group 'WiFi Radar team'.
+A test message was sent. Settings saved privately in
+C:\Users\you\AppData\Roaming\wifi_radar\telegram.env
+Start the radar as usual; press 't' in the dashboard
+to test again.</div>
+</div>
+<div class="callout info"><div class="ttl"><span class="icon">i</span>Where the token is kept</div><p class="mini">In a private file <b>outside</b> the project folder: <span class="os win">WINDOWS</span> <code>%APPDATA%\wifi_radar\telegram.env</code> · <span class="os lin">LINUX</span> <code>~/.config/wifi_radar/telegram.env</code> (readable only by you). So zipping or sharing the project never shares the token. Each laptop that should send alerts needs this step once; run it again any time to switch between "me" and the group (it offers to reuse the saved token).</p></div>
+
+<h2 style="margin-top:12px">Step 4 · Test it from the dashboard</h2>
+<div class="grid2">
+  <div>
+    <ol class="mini">
+      <li>Check <code>config.py</code> says <code>TELEGRAM_ENABLED = True</code> (it does by default).</li>
+      <li>Start the radar (menu 1 or 2), click on the window, press <span class="kbd">t</span>.</li>
+      <li>The bottom-right of the dashboard says <i>"Telegram test sent…"</i>, then <i>"Telegram message sent."</i>, and your phone buzzes.</li>
+      <li>For a real alert: press <span class="kbd">a</span> (ARM) and walk for 3 s (with the simulator: press <span class="kbd">m</span>).</li>
+    </ol>
+  </div>
+  <div>
+    <h3 style="margin-top:0">Settings you may change (<code>config.py</code>)</h3>
+    <table class="compact">
+      <tr><td><code>TELEGRAM_ENABLED</code></td><td><code>False</code> = never send</td></tr>
+      <tr><td><code>NOTIFY_LEVEL</code></td><td><code>"WARNING"</code> (default) or <code>"ALERT"</code> = only intruders</td></tr>
+      <tr><td><code>ALERT_COOLDOWN_S</code></td><td>60 = the same alert at most once a minute</td></tr>
+      <tr><td><code>TELEGRAM_SNAPSHOT_ON_ALERT</code></td><td>attach the dashboard picture</td></tr>
+    </table>
+  </div>
+</div>
+
+<h2 class="newpage">If it doesn't work</h2>
+<table>
+  <tr><th>Message (terminal or dashboard)</th><th>Why</th><th>Fix</th></tr>
+  <tr><td>"That doesn't look like a bot token"</td><td>only part of it was pasted</td><td>copy the whole line, including the <code>:</code> in the middle</td></tr>
+  <tr><td>"the token is wrong (401)"</td><td>typo, or the token was revoked</td><td>copy it again from BotFather (<code>/mybots</code> → your bot → API Token)</td></tr>
+  <tr><td>"nobody has messaged it yet"</td><td>step 2 skipped</td><td>send "hi" to the bot (or <code>/start@bot</code> in the group), run step 3 again</td></tr>
+  <tr><td>"No internet"</td><td>laptop is on the radar hotspot without data</td><td>normal Wi-Fi for the setup; mobile data ON during use</td></tr>
+  <tr><td>"Telegram is OFF"</td><td><code>TELEGRAM_ENABLED = False</code></td><td>set it to <code>True</code>, restart</td></tr>
+  <tr><td>"no bot token" / "no chat id"</td><td>step 3 not done on <b>this</b> laptop</td><td>menu 8</td></tr>
+  <tr><td>"chat not found"</td><td>the bot was removed from the group / chat deleted</td><td>step 2 again, then step 3</td></tr>
+  <tr><td>Test works, but no alert arrives</td><td>no WARNING/ALERT yet, or within the 1-minute cool-down, or <code>NOTIFY_LEVEL = "ALERT"</code></td><td>arm (<span class="kbd">a</span>) and walk 3 s; wait a minute between tests</td></tr>
+  <tr><td>Alert arrives late (10–30 s)</td><td>slow mobile data</td><td>normal; the radar itself is not slowed down (messages are sent in the background)</td></tr>
+</table>
+
+<h3>Before the demo (checklist)</h3>
+<ul class="mini check">
+  <li><span class="box"></span> Menu 8 done on the demo laptop; test message received.</li>
+  <li><span class="box"></span> Phone hotspot: 2.4 GHz <b>and</b> mobile data ON; enough data balance.</li>
+  <li><span class="box"></span> Phone sound ON (the buzz is part of the show).</li>
+  <li><span class="box"></span> Press <span class="kbd">t</span> once on the dashboard right before you start.</li>
+</ul>
+
+<h3>For advanced users</h3>
+<p class="mini">Environment variables <code>WIFI_RADAR_TELEGRAM_TOKEN</code> and <code>WIFI_RADAR_TELEGRAM_CHAT_ID</code> override the saved file (<span class="os win">WINDOWS</span> <code>set NAME=value</code>, <span class="os lin">LINUX</span> <code>export NAME="value"</code>). <code>telegram_get_chat_id.py</code> lists every chat the bot has seen. Messages use the Bot API's <code>sendMessage</code> / <code>sendPhoto</code> in a background thread (<code>telegram_alert.py</code>).</p>
+
+</body>
+</html>

@@ -1,0 +1,31 @@
+WiFi Radar - START HERE
+=======================
+
+Detecting people with Wi-Fi signals only (no camera) + a decision support system.
+Works on Windows 10/11 and Linux.
+
+WINDOWS
+  1. Install Python 3.12 from https://www.python.org/downloads/
+     In the installer TICK "Add python.exe to PATH".
+  2. Double-click  SETUP_WINDOWS.bat   (once; needs internet; ends with READY)
+  3. Double-click  START_WINDOWS.bat   (every time: a numbered menu)
+
+LINUX (Ubuntu)
+  1. sudo apt install python3-venv python3-tk
+  2. ./setup_linux.sh      (once; needs internet; ends with READY)
+     ("Permission denied"? run:  bash setup_linux.sh)
+  3. ./start_linux.sh      (every time: a numbered menu)
+
+No hardware? Menu option 1 runs everything with the simulator.
+
+DOCUMENTS (folder "documents")
+  Slides_WiFi_Radar.pptx / .pdf   presentation for Dr. Fatma (with speaker notes)
+  Usage_Guide.pdf                 how to install and use it, step by step
+  Telegram_Setup_Guide.pdf        alerts on your phone or in a team group
+  Team_Technical_Report.pdf       how every part works, file by file
+  Remaining_Tests.pdf             printable sheets for the tests still to do
+  WiFi_Radar_Report.pdf           the full project report
+  WiFi_Radar_Shopping_List.pdf    what to buy (EGP prices)
+
+Settings: config.py (open with Notepad or any text editor).
+More: README.md, FIRMWARE.md (flash a new board), DEMO_SCRIPT.md (5-minute demo).

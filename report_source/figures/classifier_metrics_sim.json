@@ -1,0 +1,36 @@
+{
+  "data": "SIMULATED DATA",
+  "recordings": [
+    "recordings/simulated/empty_sim1.csv",
+    "recordings/simulated/empty_sim2.csv",
+    "recordings/simulated/empty_sim3.csv",
+    "recordings/simulated/still_sim1.csv",
+    "recordings/simulated/still_sim2.csv",
+    "recordings/simulated/still_sim3.csv",
+    "recordings/simulated/walking_sim1.csv",
+    "recordings/simulated/walking_sim2.csv",
+    "recordings/simulated/walking_sim3.csv"
+  ],
+  "window_s": 3,
+  "train_windows": 1107,
+  "test_windows": 459,
+  "accuracy_random_forest": 0.9891067538126361,
+  "accuracy_espectre_alone": 0.5882352941176471,
+  "per_class": {
+    "empty": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0
+    },
+    "still": {
+      "precision": 0.974,
+      "recall": 0.993,
+      "f1-score": 0.984
+    },
+    "walking": {
+      "precision": 0.993,
+      "recall": 0.974,
+      "f1-score": 0.983
+    }
+  }
+}

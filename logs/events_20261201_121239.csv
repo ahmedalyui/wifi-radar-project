@@ -1,0 +1,28 @@
+time,t,level,rule,title,advice,reasons,risk,armed
+2026-12-01 12:12:39.820,1796119959.821,OK,--,MONITORING,No action needed,no motion for 0 s; 'room empty' after 30 s,0,0
+2026-12-01 12:12:44.418,1796119964.418,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",22,0
+2026-12-01 12:13:32.057,1796120012.058,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 30 s | signs of a still person for 2 s,0,0
+2026-12-01 12:13:35.143,1796120015.143,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",21,0
+2026-12-01 12:16:46.668,1796120206.668,INFO,R4,SENSOR CALIBRATING,Keep the room still for ~10 s,the board is connected but calibrating (no motion data yet) | waiting 5 s,20,0
+2026-12-01 12:17:03.139,1796120223.139,WARNING,R4,SENSOR FAULT,Check the board's power and that it is on the hotspot,no data from the ESP32 for 22 s (limit 5 s),20,0
+2026-12-01 12:17:04.421,1796120224.421,INFO,R4,SENSOR CALIBRATING,Keep the room still for ~10 s,the board is connected but calibrating (no motion data yet) | waiting 23 s,20,0
+2026-12-01 12:17:17.703,1796120237.703,WARNING,R4,SENSOR FAULT,Check the board's power and that it is on the hotspot,no data from the ESP32 for 36 s (limit 5 s),20,0
+2026-12-01 12:17:19.227,1796120239.227,INFO,R4,SENSOR CALIBRATING,Keep the room still for ~10 s,the board is connected but calibrating (no motion data yet) | waiting 38 s,20,0
+2026-12-01 12:17:20.494,1796120240.494,OK,--,MONITORING,No action needed,no motion for 0 s; 'room empty' after 30 s,0,0
+2026-12-01 12:17:20.753,1796120240.753,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",21,0
+2026-12-01 12:18:15.981,1796120295.981,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 30 s | signs of a still person for 2 s,0,0
+2026-12-01 12:18:20.311,1796120300.311,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 0.18 vs threshold 0.50, for 0.0 s",20,0
+2026-12-01 12:18:22.368,1796120302.369,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 30 s | signs of a still person for 8 s,0,0
+2026-12-01 12:18:41.858,1796120321.859,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.2 s",21,0
+2026-12-01 12:18:46.502,1796120326.502,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 30 s | signs of a still person for 2 s,0,0
+2026-12-01 12:19:04.532,1796120344.533,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",22,0
+2026-12-01 12:19:09.578,1796120349.578,NOTE,,ARMED,,,,
+2026-12-01 12:19:09.603,1796120349.603,OK,--,MONITORING,No action needed,no motion for 1 s; 'room empty' after 30 s | signs of a still person for 1 s,35,1
+2026-12-01 12:19:10.380,1796120350.381,OK,--,CHECKING MOTION,Watching...,"motion for 0.2 s while ARMED, alert after 3 s",55,1
+2026-12-01 12:19:13.217,1796120353.217,ALERT,R1,INTRUDER,Check the room now (alert sent),system is ARMED (nobody should be here) | motion score 1.00 > threshold 0.50 | motion for 3.0 s (rule needs 3 s),70,1
+2026-12-01 12:19:19.486,1796120359.486,NOTE,,DISARMED,,,,
+2026-12-01 12:19:19.484,1796120359.485,OK,--,MONITORING,No action needed,no motion for 0 s; 'room empty' after 30 s,0,0
+2026-12-01 12:19:19.788,1796120359.789,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",22,0
+2026-12-01 12:19:25.939,1796120365.940,OK,--,MONITORING,No action needed,no motion for 2 s; 'room empty' after 30 s | signs of a still person for 2 s,0,0
+2026-12-01 12:19:27.059,1796120367.060,OK,R3,ROOM IN USE,Nothing to do (occupancy logged),"system is DISARMED (normal use) | motion score 1.00 vs threshold 0.50, for 0.3 s",21,0
+2026-12-01 12:19:35.898,1796120375.898,WARNING,R4,SENSOR FAULT,Check the board's power and that it is on the hotspot,no data from the ESP32 for 5 s (limit 5 s),20,0

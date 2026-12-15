@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WiFi Radar: Technical Report for the Team</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../report_source/style.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+
+<section class="cover">
+  <div class="kicker">Hardware project · Dr. Fatma · for the team</div>
+  <h1>WiFi <span>Radar</span></h1>
+  <div class="sub">Technical report: how every part works, file by file, so any teammate can run, test, change and defend it.</div>
+  <div class="courses"><span class="pill">Architecture</span><span class="pill">Board API</span><span class="pill">DSS internals</span><span class="pill">Classifier</span><span class="pill">Room profiles</span><span class="pill">Windows + Linux</span></div>
+  <div class="art"><!--SVG:cover--></div>
+  <div class="chips">
+    <div class="chip"><b>23 modules</b><span>Python, about 3,900 lines with comments</span></div>
+    <div class="chip"><b>36 tests</b><span>run in 8 s, no hardware needed</span></div>
+    <div class="chip"><b>2 systems</b><span>Windows 10/11 and Linux, one folder</span></div>
+  </div>
+  <div class="foot"><span>Version 2 · adds Windows support, one-click setup, menu, room profiles</span><span>1 December 2026</span></div>
+</section>
+
+<!-- ======================================================= 00 -->
+<section>
+  <div class="chapter-head"><div class="num">00</div><div class="t"><div class="eyebrow">Read this page first</div><h2>The system in one page</h2></div></div>
+
+  <div class="hero">
+    <div class="tag">One sentence</div>
+    <h3>An ESP32 turns Wi-Fi reflections into a motion score; the laptop turns that score into explained decisions.</h3>
+    <p>The <b>ESP32</b> runs the open-source <b>ESPectre</b> firmware (not our code). It measures the Wi-Fi channel (CSI) of the phone hotspot about 100 times a second and publishes a <b>motion score</b> (0..1) and a <b>state</b> (motion / idle) every 250 ms over HTTP. <b>Our Python app</b> reads that stream, runs a <b>rule-based Decision Support System</b> (rules R1–R5, timers, explanations, a weighted risk score), shows a live dashboard, logs CSV files and sends Telegram alerts. An optional <b>Random Forest</b> tells <i>empty / still / walking</i> apart, and <b>room profiles</b> retune everything for a new room.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>What is ours, what is not</h4>
+      <table class="compact">
+        <tr><th>Part</th><th>Who</th></tr>
+        <tr><td>ESPectre firmware (CSI, detector, HTTP API)</td><td>Francesco Pace, GPLv3, used unchanged</td></tr>
+        <tr><td>Board ↔ laptop client, error messages, board finder</td><td>this project</td></tr>
+        <tr><td>DSS: rules, timers, explanation, WSM risk</td><td>this project</td></tr>
+        <tr><td>Dashboard, logs, charts, Telegram</td><td>this project</td></tr>
+        <tr><td>Simulator, fake board, 36 tests</td><td>this project</td></tr>
+        <tr><td>Classifier + room profiles + auto-tuning</td><td>this project</td></tr>
+        <tr><td>Setup script, menu, Windows/Linux launchers</td><td>this project</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h4>New in version 2 (1 Dec 2026)</h4>
+      <ul class="mini">
+        <li><b>Windows support</b>: same folder runs on Windows 10/11 and Linux (<code>portable.py</code>, USB check with drivers, UTF-8 console, secret file in <code>%APPDATA%</code>).</li>
+        <li><b>One-click setup</b>: <code>SETUP_WINDOWS.bat</code> / <code>setup_linux.sh</code> → <code>setup_env.py</code> checks Python and Tk, creates <code>.venv</code>, installs packages, repairs models, runs the tests.</li>
+        <li><b>Menu launcher</b>: <code>START_WINDOWS.bat</code> / <code>start_linux.sh</code> → <code>menu.py</code>, no commands to remember.</li>
+        <li><b>Room profiles</b>: <code>train_environment.py ROOM</code> records, trains and tunes for a new room; <code>wifi_radar.py --env ROOM</code> uses it.</li>
+        <li><b>7 new tests</b> (36 in total). The real home recordings became the first profile, <code>environments/home</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Contents</h3>
+  <div class="toc">
+    <div><b>01</b>Folder map</div><div><b>02</b>Architecture &amp; runtime</div><div><b>03</b>The board interface</div>
+    <div><b>04</b>The DSS in depth</div><div><b>05</b>Risk score (WSM)</div><div><b>06</b>Classifier</div>
+    <div><b>07</b>Room profiles</div><div><b>08</b>Simulator &amp; fake board</div><div><b>09</b>Logs, charts, dashboard</div>
+    <div><b>10</b>Telegram</div><div><b>11</b>Tests</div><div><b>12</b>Setup &amp; portability</div>
+    <div><b>13</b>Real results</div><div><b>14</b>How to extend</div><div><b>15</b>Limits &amp; open work</div>
+  </div>
+  <div class="callout info"><div class="ttl"><span class="icon">i</span>The other documents</div>
+    <p class="mini"><b>Usage_Guide.pdf</b>: how to install and use it (simple). <b>Telegram_Setup_Guide.pdf</b>: alerts on your phone. <b>Remaining_Tests.pdf</b>: printable sheets for the tests still to do. <b>WiFi_Radar_Report.pdf</b>: the full project report (physics, scenarios, ethics, viva Q&amp;A). <b>Slides_WiFi_Radar.pptx</b>: the presentation for Dr. Fatma.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 01 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">01</div><div class="t"><div class="eyebrow">Where everything is</div><h2>Folder map</h2></div></div>
+  <div class="grid2">
+  <div>
+<div class="folder">WiFi_Radar/
+├─ <b>SETUP_WINDOWS.bat</b> · setup_linux.sh   <span class="d">install once</span>
+├─ <b>START_WINDOWS.bat</b> · start_linux.sh   <span class="d">menu</span>
+├─ radar.bat · radar.sh          <span class="d">run any script</span>
+├─ <b>config.py</b>                     <span class="d">ALL settings</span>
+├─ wifi_radar.py                 <span class="d">main entry point</span>
+├─ menu.py · setup_env.py · portable.py
+├─ radar_app.py · decision_engine.py
+├─ espectre_client.py · find_board.py
+├─ simulator.py · fake_board.py
+├─ dashboard.py · session_logger.py
+├─ plot_session.py
+├─ activity_classifier.py · train_classifier.py
+├─ record_all.py
+├─ environments.py · train_environment.py
+├─ telegram_alert.py · telegram_setup.py
+├─ telegram_get_chat_id.py · check_usb.py
+├─ requirements.txt
+├─ tests/        <span class="d">36 unit + end-to-end tests</span>
+├─ models/       <span class="d">default classifiers (.pkl)</span>
+├─ environments/ <span class="d">one folder per room</span>
+├─ recordings/   <span class="d">labelled CSVs (home, 30 Nov)</span>
+├─ logs/  snapshots/  charts/
+├─ documents/    <span class="d">all PDFs + slides</span>
+├─ docs_source/  report_source/  shopping_list/
+└─ *.md          <span class="d">README, FIRMWARE, TEST_PLAN, DEMO…</span></div>
+  <div class="callout tip"><div class="ttl"><span class="icon">✓</span>Three design rules the code follows</div>
+    <p class="mini">(1) <b>Settings only in <code>config.py</code></b>, so tuning never means editing logic. (2) <b>The DSS never touches the network, the screen or files</b>: it receives facts and returns decisions, so it can be tested with made-up readings. (3) <b>One source interface</b> (<code>poll()</code>, <code>status()</code>, <code>take_controls()</code>, <code>recalibrate()</code>, <code>stop()</code>): real board, fake board and simulator are interchangeable, so the whole app was built and tested before the board arrived.</p>
+  </div>
+  </div>
+    <div>
+      <table class="compact">
+        <tr><th>Module</th><th>Responsibility</th></tr>
+        <tr><td><code>config.py</code></td><td>Every number and switch, with comments. Nothing else should hold settings.</td></tr>
+        <tr><td><code>wifi_radar.py</code></td><td>Command line: picks the source, builds the objects, runs the dashboard or text loop.</td></tr>
+        <tr><td><code>radar_app.py</code></td><td>The glue: source → classifier → DSS → log → notifier, called every 250 ms.</td></tr>
+        <tr><td><code>decision_engine.py</code></td><td>The DSS. Pure logic, no I/O, fully unit-tested.</td></tr>
+        <tr><td><code>espectre_client.py</code></td><td>HTTP + Server-Sent Events client for the board, in a background thread.</td></tr>
+        <tr><td><code>find_board.py</code></td><td>Scans the /24 network for port 62587 and asks <code>/device</code>.</td></tr>
+        <tr><td><code>simulator.py</code></td><td>Fake readings for 7 scenarios (no hardware).</td></tr>
+        <tr><td><code>fake_board.py</code></td><td>A fake ESPectre web server on localhost (same API).</td></tr>
+        <tr><td><code>dashboard.py</code></td><td>The matplotlib window and its keys.</td></tr>
+        <tr><td><code>session_logger.py</code></td><td>CSV logs (readings and decision changes).</td></tr>
+        <tr><td><code>activity_classifier.py</code></td><td>Features + live prediction (empty/still/walking).</td></tr>
+        <tr><td><code>train_classifier.py</code></td><td>Training, evaluation, charts; <code>train_and_save()</code> is shared.</td></tr>
+        <tr><td><code>environments.py</code></td><td>Room profiles: files, analysis, auto-tuning.</td></tr>
+        <tr><td><code>train_environment.py</code></td><td>Guided record → train → tune for a room.</td></tr>
+        <tr><td><code>setup_env.py</code></td><td>Checks/installs the environment (standard library only).</td></tr>
+        <tr><td><code>menu.py</code></td><td>Numbered menu that runs the scripts.</td></tr>
+        <tr><td><code>portable.py</code></td><td>Windows/Linux differences in one place.</td></tr>
+        <tr><td><code>check_usb.py</code></td><td>USB cable/driver/permission check before flashing.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= 02 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">02</div><div class="t"><div class="eyebrow">Who does what, and when</div><h2>Architecture &amp; runtime</h2></div></div>
+  <figure class="framed w68"><!--SVG:architecture--><figcaption>The big picture: sensing on the ESP32 (orange, ESPectre), deciding on the laptop (blue, ours), simulator and fake board (green) replace the hardware.</figcaption></figure>
+  <figure class="framed w76"><!--SVG:runtime_loop--><figcaption>What runs where. Only two threads touch the network (board stream, Telegram); everything else runs in the main loop every 250 ms, so the code has no locks except the thread-safe <code>queue.Queue</code>.</figcaption></figure>
+
+  <h3>Start-up sequence (<code>wifi_radar.py</code> → <code>build()</code>)</h3>
+  <ol class="mini">
+    <li><b>Parse arguments</b> (<code>--sim</code>, <code>--demo</code>, <code>--env</code>, <code>--record</code>, …). <code>--record</code> forces text mode and a duration.</li>
+    <li><b>Load the room profile</b> if <code>--env ROOM</code> (or <code>config.ACTIVE_ENVIRONMENT</code>) is given: its tuned <code>PRESENCE_MIN_RATIO</code> / <code>BOARD_THRESHOLD</code> and its <code>model.pkl</code>.</li>
+    <li><b>Create the source</b>: <code>SimSource</code>, or find the board (<code>resolve_host</code>: cached IP in <code>.last_board_ip</code>, else a network scan) and start <code>EspectreSource</code>'s thread. It applies <code>BOARD_DETECTOR</code> and <code>BOARD_THRESHOLD</code> on the board with <code>PATCH /sensing</code>.</li>
+    <li><b>Create the DSS</b> from <code>config.py</code> (<code>DecisionEngine.from_config</code>; <code>--demo</code> swaps in the 30 s / 40 s timers).</li>
+    <li><b>Create</b> the CSV logger, Telegram notifier and classifier (a SIMULATED model is refused with the real board).</li>
+    <li><b>Run</b>: the dashboard's timer calls <code>RadarApp.step(now)</code> every 250 ms, or the text loop does (<code>--no-gui</code>). With <code>--sim --fast</code> the clock jumps 0.25 s per loop, which is how the tests run 4 simulated minutes in a second.</li>
+  </ol>
+
+  <h3>The data types (<code>decision_engine.py</code>)</h3>
+  <table class="compact">
+    <tr><td><b>Reading</b></td><td>one board evaluation: <code>t</code>, <code>state</code> (motion/idle after the hit filter), <code>score</code> 0..1, <code>threshold</code></td></tr>
+    <tr><td><b>Decision</b></td><td>one conclusion: <code>level</code> OK/INFO/WARNING/ALERT, <code>rule</code>, <code>title</code>, <code>advice</code>, <code>reasons</code> (sentences with the numbers)</td></tr>
+    <tr><td><b>RadarState</b></td><td>one moment: headline <code>decision</code>, all <code>decisions</code>, <code>risk</code> + label + parts, <code>facts</code>, <code>new_alerts</code>, <code>changed</code></td></tr>
+  </table>
+</section>
+
+<!-- ======================================================= 03 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">03</div><div class="t"><div class="eyebrow">espectre_client.py · find_board.py</div><h2>The board interface</h2></div></div>
+  <p class="lead">ESPectre 3.x "Native" firmware has a documented local HTTP API on port <b>62587</b>, base path <code>/espectre/v1</code>. We use five calls.</p>
+  <table>
+    <tr><th>Call</th><th>Returns / does</th><th>Used for</th></tr>
+    <tr><td><code>GET /device</code></td><td><code>device_id</code>, <code>name</code>, <code>firmware</code>, <code>chip</code></td><td>proving an IP is our board (<code>find_board.py</code>)</td></tr>
+    <tr><td><code>GET /wifi</code></td><td><code>ssid</code>, <code>band</code> (2g/5g), <code>channel</code>, <code>rssi_dbm</code></td><td>warnings: 5 GHz, weak signal (&lt; −80 dBm)</td></tr>
+    <tr><td><code>GET /sensing</code></td><td><code>threshold</code>, <code>detector</code>, <code>ready</code>, <code>calibrating</code></td><td>threshold for the graph and the rules; "calibrating" for R4</td></tr>
+    <tr><td><code>PATCH /sensing</code></td><td>changes <code>detector</code> / <code>threshold</code></td><td>applies <code>BOARD_DETECTOR</code>, <code>BOARD_THRESHOLD</code> (or the room's)</td></tr>
+    <tr><td><code>POST /sensing/calibrations</code></td><td>starts a recalibration</td><td>key <span class="kbd">c</span> (Lightweight detector only)</td></tr>
+    <tr><td><code>GET /events</code></td><td>Server-Sent Events stream</td><td>the live readings</td></tr>
+  </table>
+  <div class="grid2">
+    <div>
+      <h3>The live stream (SSE)</h3>
+<pre>event: motion
+data: {"timestamp_ms":42000,"state":"motion","score":0.82}
+
+: heartbeat            <span class="k">(every 10 s)</span>
+event: sensing
+data: {"threshold":0.5,"ready":true}</pre>
+      <p class="mini"><code>parse_sse()</code> turns these text lines into <code>(event, dict)</code> pairs; a comment line becomes <code>("heartbeat", {})</code>. The stream is read with <code>iter_lines(chunk_size=1)</code> so each line is handed over the moment it arrives (≈ 300 bytes/s, so this costs nothing). Each <code>motion</code> event becomes a <code>Reading</code> stamped with the <b>laptop's</b> clock and is put on a <code>queue.Queue</code>.</p>
+      <p class="mini">Every request carries <code>Origin: https://test.espectre.dev</code>: the firmware only answers known origins (HTTP 403 otherwise). The board accepts <b>2 live viewers</b>: the espectre.dev Monitor tab counts as one.</p>
+    </div>
+    <div>
+      <h3>Errors in plain English (<code>explain_error</code>)</h3>
+      <table class="compact">
+        <tr><th>Symptom</th><th>Message says</th></tr>
+        <tr><td>timeout</td><td>board powered? same hotspot? hotspot 2.4 GHz? run find_board</td></tr>
+        <tr><td>connection refused</td><td>something answers but not ESPectre: wrong IP</td></tr>
+        <tr><td>no route</td><td>laptop not on the hotspot</td></tr>
+        <tr><td>403</td><td>origin header</td></tr>
+        <tr><td>429 / 503</td><td>board busy: close the Monitor tab</td></tr>
+        <tr><td>409</td><td>board busy calibrating / updating</td></tr>
+        <tr><td>404</td><td>not ESPectre 3.x Native: re-flash</td></tr>
+        <tr><td>read timeout</td><td>board stopped sending (power, range)</td></tr>
+      </table>
+      <p class="mini">The thread never dies: on any error it stores the message (shown on the dashboard), marks itself <i>disconnected</i> and retries after 1, 2, 4, 8, 8… s. No event for 15 s (<code>NO_DATA_RECONNECT_S</code>) also forces a reconnect.</p>
+    </div>
+  </div>
+  <h3>Finding the board (<code>find_board.py</code>)</h3>
+  <p class="mini">(1) <code>local_ipv4()</code> learns the laptop's address by "connecting" a UDP socket (no packet is sent). (2) The /24 network around it (e.g. 10.214.168.1–254) is probed on TCP port 62587 with 64 threads, 0.5 s timeout each (≈ 3 s). (3) Every open port is asked <code>GET /device</code>; only answers with <code>device_id</code> or <code>firmware</code> count. (4) The IP is cached in <code>.last_board_ip</code> and tried first next time. Phone hotspots change the subnet from day to day (30 Nov: 10.214.168.x, 1 Dec: 10.221.193.x), which is why <code>ESP32_HOST = "auto"</code> is the default.</p>
+</section>
+
+<!-- ======================================================= 04 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">04</div><div class="t"><div class="eyebrow">decision_engine.py</div><h2>The DSS in depth</h2></div></div>
+  <figure class="framed w90"><!--SVG:dss_pipeline--><figcaption>Facts → rules → headline + risk + notifications, on every reading.</figcaption></figure>
+
+  <h3><code>update(now, reading, sensor_status, classifier_label)</code> step by step</h3>
+  <div class="grid2">
+    <div>
+      <div class="step"><div class="n">1</div><div><h4>Facts from the newest reading</h4><p class="mini">Store it in <code>recent</code> (last 10 s). <code>data_age</code> = now − last reading; <code>sensor_ok</code> = <code>data_age &lt; 5 s</code>. <code>motion_now</code> = state is "motion" and sensor OK. When the sensor comes back, the "quiet since" clock restarts: we don't know what happened while blind.</p></div></div>
+      <div class="step"><div class="n">2</div><div><h4>Facts over time</h4><p class="mini"><code>motion_s</code> from the motion <b>Timer</b>; <code>quiet_s</code> since the last motion; <code>mean_score</code> over 10 s; <code>peak_2s</code>; the <b>presence clue</b> = window ≥ 70 % full and <code>mean_score ≥ PRESENCE_MIN_RATIO × threshold</code>, or the classifier says "still", and no motion now. Its own Timer gives <code>still_s</code>.</p></div></div>
+      <div class="step"><div class="n">3</div><div><h4>Rules (all of them, every time)</h4><p class="mini">R4 → R1 (with latch) → R5 → R2 → R3, then a default (MONITORING or CHECKING MOTION). Sorted by level: ALERT › WARNING › INFO › OK. The first one is the headline.</p></div></div>
+      <div class="step"><div class="n">4</div><div><h4>Risk</h4><p class="mini">Weighted Sum Model over 5 criteria (chapter 05). While R1 is latched, the numbers from the moment of the alarm are used, so the risk doesn't drop during a pause.</p></div></div>
+      <div class="step"><div class="n">5</div><div><h4>Notifications</h4><p class="mini">Every decision ≥ <code>NOTIFY_LEVEL</code> (WARNING) is a candidate. Key = (rule, level); notified only if never sent or ≥ 60 s ago (cool-down). An escalation (new level) is a new key, so it is sent at once.</p></div></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">The Timer (persistence + grace)</h3>
+<pre>update(is_true, now):
+  if is_true:
+      since = since or now      <span class="k"># started</span>
+      last_true = now
+  elif since and now - last_true &gt; grace:
+      since = None              <span class="k"># really gone</span>
+  return now - since if since else 0</pre>
+      <p class="mini">A condition must be <b>false for more than 2 s</b> (<code>GRACE_PERIOD_S</code>) to reset. One calm reading in the middle of a walk does not restart the 3 s intruder count. All "for N seconds" rules use this.</p>
+      <h3>Rule details worth knowing</h3>
+      <ul class="mini">
+        <li><b>R1 latch</b>: when R1 fires, <code>intruder_until = now + 10 s</code>; it stays ALERT until then even if the walker stops. Arming or disarming resets the timer and the latch, so arming during motion still waits 3 s.</li>
+        <li><b>R4 two faces</b>: INFO "SENSOR CALIBRATING" if the board says it is calibrating, WARNING "SENSOR FAULT" otherwise (+ "ARMED but blind").</li>
+        <li><b>R2 vs R5</b>: R2 needs <code>quiet_s ≥ EMPTY_AFTER_S</code> <i>and</i> <code>still_s &lt; 5 s</code> (no confirmed still person). So a still person cancels "room empty", and one odd reading cannot.</li>
+        <li><b>R3</b> is OK-level: it exists for the occupancy log, never notifies.</li>
+        <li><b>Headline change</b>: <code>changed</code> is true only when (rule, level, title) changes, so the events CSV has one row per change, not 4 per second.</li>
+      </ul>
+    </div>
+  </div>
+
+</section>
+
+<!-- ======================================================= 05 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">05</div><div class="t"><div class="eyebrow">config.py · multi-criteria decision analysis</div><h2>DSS settings &amp; the risk score</h2></div></div>
+  <h3>Every DSS setting (<code>config.py</code>)</h3>
+  <table class="compact">
+    <tr><th>Setting</th><th class="num">Normal</th><th class="num">--demo</th><th>Meaning</th></tr>
+    <tr><td><code>INTRUDER_AFTER_S</code></td><td class="num">3 s</td><td class="num">3 s</td><td>R1: seconds of motion while ARMED</td></tr>
+    <tr><td><code>EMPTY_AFTER_S</code></td><td class="num">300 s</td><td class="num">30 s</td><td>R2: quiet time before "room empty"</td></tr>
+    <tr><td><code>SENSOR_TIMEOUT_S</code></td><td class="num">5 s</td><td class="num">5 s</td><td>R4: no data this long = blind</td></tr>
+    <tr><td><code>STILL_AFTER_S</code></td><td class="num">600 s</td><td class="num">40 s</td><td>R5: still person this long</td></tr>
+    <tr><td><code>GRACE_PERIOD_S</code></td><td class="num">2 s</td><td class="num">2 s</td><td>gap that does not reset a timer</td></tr>
+    <tr><td><code>ALERT_COOLDOWN_S</code> / <code>ALERT_HOLD_S</code></td><td class="num">60 / 10 s</td><td class="num">same</td><td>repeat limit / R1 latch</td></tr>
+    <tr><td><code>PRESENCE_WINDOW_S</code> / <code>PRESENCE_CONFIRM_S</code></td><td class="num">10 / 5 s</td><td class="num">same</td><td>R5 averaging window / confirmation</td></tr>
+    <tr><td><code>PRESENCE_MIN_RATIO</code></td><td class="num">0.05</td><td class="num">same</td><td>R5 clue: 10 s mean ≥ ratio × threshold (a room profile replaces it)</td></tr>
+    <tr><td><code>NOTIFY_LEVEL</code>, <code>START_ARMED</code></td><td class="num">WARNING, off</td><td class="num">same</td><td>what goes to Telegram; start armed?</td></tr>
+    <tr><td><code>BOARD_DETECTOR</code> / <code>BOARD_THRESHOLD</code></td><td class="num">high_accuracy / None</td><td class="num">same</td><td>applied on the board at start (None = leave it)</td></tr>
+  </table>
+  <h3>Risk score: Weighted Sum Model</h3>
+  <div class="formula">risk = 35·armed + 20·intensity + 15·persistence + 10·night + 20·blind</div>
+  <div class="grid2">
+    <table class="compact">
+      <tr><th>Criterion</th><th>Scaled to 0..1 as</th></tr>
+      <tr><td>armed</td><td>1 if ARMED</td></tr>
+      <tr><td>intensity</td><td>min(1, peak score in 2 s ÷ (2 × threshold)), only while moving</td></tr>
+      <tr><td>persistence</td><td>min(1, motion seconds ÷ INTRUDER_AFTER_S)</td></tr>
+      <tr><td>night</td><td>1 between 22:00 and 06:00 (<code>NIGHT_HOURS</code>)</td></tr>
+      <tr><td>blind</td><td>1 if no data for 5 s</td></tr>
+    </table>
+    <div>
+      <p class="mini">Weights are in <code>RISK_WEIGHTS</code> and are normalised by their sum, so they don't have to add to exactly 100. Labels: <b>LOW</b> &lt; 40 ≤ <b>MEDIUM</b> &lt; 65 ≤ <b>HIGH</b>. <code>risk_parts</code> keeps each criterion's points, which the dashboard draws as the coloured bar.</p>
+      <p class="mini"><b>Real check, 1 Dec 12:19:13</b>: armed (35) + intensity 1.00/(2×0.5) = 1 (20) + persistence 3 s/3 s (15) = <b>70 HIGH</b>, exactly what the dashboard showed (page 13).</p>
+      <p class="mini">Weaknesses to admit in the viva: WSM is compensatory, assumes independent criteria, and the weights are expert judgement (AHP would derive them formally).</p>
+    </div>
+  </div>
+
+</section>
+
+<!-- ======================================================= 06 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">06</div><div class="t"><div class="eyebrow">activity_classifier.py · train_classifier.py</div><h2>The classifier</h2></div></div>
+  <p class="lead">ESPectre answers 2 classes (motion / idle). The DSS wants 3, because "idle" can mean an empty room or a person sitting still. A Random Forest on the laptop answers <b>empty / still / walking</b> from the last 3 seconds.</p>
+  <div class="grid2">
+    <div>
+      <h3>Pipeline</h3>
+      <ol class="mini">
+        <li><b>Signal</b>: the score every 250 ms (+ state).</li>
+        <li><b>Windows</b>: 3 s (12 readings), every 1 s; windows less than 70 % full are skipped.</li>
+        <li><b>10 features</b> per window: mean, std, min, max, median, 90th percentile, range, mean |Δscore|, share of MOTION states, mean ÷ threshold.</li>
+        <li><b>Random Forest</b>: 200 trees, depth ≤ 8, balanced class weights, <code>random_state=0</code>.</li>
+        <li><b>Evaluation</b>: each recording is split <i>in time</i>: first 70 % trains, last 30 % tests, windows crossing the split are dropped, so no test window overlaps a training window.</li>
+        <li><b>Baseline</b>: ESPectre alone (share of MOTION ≥ 0.5 → walking, else empty; it can never say "still").</li>
+      </ol>
+      <p class="mini">Live, <code>RadarApp</code> classifies once per second; the label is shown on the dashboard and "still" feeds the R5 presence clue. The model file is a pickle with <code>model</code>, <code>classes</code>, <code>window_s</code>, <code>features</code>, <code>simulated</code>, <code>trained_on</code>. If it can't be loaded (e.g. made with a very different scikit-learn version), the app carries on without it and the setup script retrains it from the recordings.</p>
+    </div>
+    <div>
+      <figure><img src="../report_source/figures/classifier_confusion_matrix_real.png"><figcaption><span class="realtag">REAL DATA</span> 30 Nov, 132 test windows. ESPectre alone 48 %, Random Forest 65 %; a still person is recognised 88 % of the time. Why not higher: a noisy "empty" tail and walking away from the link (full report, chapter 5).</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= 07 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">07</div><div class="t"><div class="eyebrow">environments.py · train_environment.py · NEW</div><h2>Room profiles: training for a new place</h2></div></div>
+  <p class="lead">Wi-Fi reflections depend on walls, furniture and distances, so "empty", "still" and "walking" give different score levels in every room. A model and settings made at home are weaker in a classroom. A <b>room profile</b> stores a classifier and tuned settings per place, and switching is one word: <code>--env classroom</code>.</p>
+  <figure class="framed"><!--SVG:env_flow--><figcaption>What <code>python train_environment.py ROOM</code> does (≈ 8 minutes with the default 2-minute recordings).</figcaption></figure>
+  <div class="grid2">
+    <div>
+      <h3>Files of one room</h3>
+<div class="folder">environments/classroom/
+├─ recordings/  empty_*.csv  still_*.csv  walking_*.csv
+├─ model.pkl            <span class="d">its own Random Forest</span>
+├─ profile.json         <span class="d">settings + numbers</span>
+└─ charts/  confusion_matrix.png  tuning.png …</div>
+      <h3>The tuning algorithm</h3>
+      <p class="mini"><b>Presence clue (R5)</b>. Cut every "empty" and "still" recording into 10 s averages (what R5 looks at). For every possible cut <i>c</i>: share of still windows ≥ <i>c</i> (caught) and share of empty windows &lt; <i>c</i> (clean). Keep only cuts with clean ≥ 80 % (so R2 "room empty" still works), take the best <b>balanced accuracy</b> (caught + clean) / 2. If even the best is below 65 %, the room is too hard: the default is kept and R5 relies on the classifier. Otherwise <code>PRESENCE_MIN_RATIO = c ÷ threshold</code>.</p>
+      <p class="mini"><b>Board threshold</b>. Only if the <i>empty</i> room shows MOTION in more than 5 % of readings: try thresholds from current + 0.05 up to 0.95 and take the lowest one that leaves ≤ 2 % false motion while keeping ≥ 80 % of the walking detections. If none works, the advice is to move the link (corridor / doorway), because no threshold can fix a busy room.</p>
+    </div>
+    <div>
+      <h3>How the app applies a profile</h3>
+      <ul class="mini">
+        <li><code>wifi_radar.py --env ROOM</code>, or <code>ACTIVE_ENVIRONMENT = "ROOM"</code> in <code>config.py</code> (<code>--no-env</code> ignores it), or menu option 4.</li>
+        <li>The room's <code>model.pkl</code> replaces <code>models/activity_classifier.pkl</code>.</li>
+        <li>Its <code>PRESENCE_MIN_RATIO</code> overrides config; its <code>BOARD_THRESHOLD</code> is used only when <code>config.BOARD_THRESHOLD</code> is <code>None</code> (an explicit config value always wins).</li>
+        <li>A SIMULATED room is refused with the real board, like a simulated model.</li>
+        <li>The session's events CSV gets a NOTE: <i>room 'classroom' settings: {…}</i>, so every log says which profile made its decisions.</li>
+        <li><code>--record LABEL --env ROOM</code> records straight into that room; running <code>train_environment.py ROOM</code> again adds a second round and retrains on everything.</li>
+      </ul>
+      <h3>First real profile: <code>home</code></h3>
+      <p class="mini">Made from the 30 Nov recordings (<code>--from-folder recordings</code>). Classifier 65 % (ESPectre 48 %). Presence cut 0.005 → <code>PRESENCE_MIN_RATIO = 0.011</code>: 96 % of still windows caught, 82 % of empty windows clean (balanced 89 %). Empty room false motion 4.9 %: board threshold kept.</p>
+    </div>
+  </div>
+  <figure><img src="../environments/home/charts/tuning.png"><figcaption><span class="realtag">REAL DATA</span> Left: the High Accuracy score is almost binary (0 or 1) in every class, so the classes differ in <i>how often</i> it jumps. Right: the 10 s averages of a still person sit just above the empty room; the green line is the chosen cut.</figcaption></figure>
+</section>
+
+<!-- ======================================================= 08 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">08</div><div class="t"><div class="eyebrow">simulator.py · fake_board.py</div><h2>Simulator &amp; fake board</h2></div></div>
+  <div class="grid2">
+    <div>
+      <p class="mini">The simulator imitates ESPectre's output: a reading every 250 ms with a made-up score, then the <b>same hit filter</b> as the firmware (4 readings above the threshold → MOTION, 3 below → IDLE). A scenario is a list of (situation, seconds) plus "arm"/"disarm" presses. Everything it produces is marked <code>sim</code> in the logs and SIMULATED on charts.</p>
+      <table class="compact">
+        <tr><th>Scenario</th><th>Story</th></tr>
+        <tr><td><code>demo</code></td><td>3.5 min that fire every rule: walk → still (R5) → empty (R2) → arm → intruder (R1) → sensor loss (R4) → disarm</td></tr>
+        <tr><td><code>empty</code></td><td>nobody, forever</td></tr>
+        <tr><td><code>walk</code></td><td>someone walks past every 21 s</td></tr>
+        <tr><td><code>still</code></td><td>walks in, then sits still</td></tr>
+        <tr><td><code>loss</code></td><td>12 s without data</td></tr>
+        <tr><td><code>intruder</code></td><td>armed, then a walker</td></tr>
+        <tr><td><code>classroom</code></td><td>a room full of fidgeting people</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Score models (× threshold)</h3>
+      <ul class="mini">
+        <li><b>empty</b>: ≈ 0 (like the real High Accuracy detector), rare single spikes that the hit filter removes.</li>
+        <li><b>walk</b>: ≈ 1.7 ± 0.35, 6 % short calm moments.</li>
+        <li><b>still</b>: ≈ 0.42 + breathing sine (4 s), rare fidget bursts above the threshold.</li>
+        <li><b>fidget</b>: ≈ 1.1 ± 0.4.</li>
+      </ul>
+      <p class="mini"><code>SimSource.steady(kind, gain, hard=True)</code> makes classifier recordings: <code>gain</code> moves the room's signal strength (simulated rooms in <code>train_environment.py --sim</code> get a gain from their name), and <i>hard mode</i> mixes in the cases that fool a classifier (a still person who barely changes the signal, slow walking, someone in the corridor). Still, simulated accuracy (97–99 %) is far above real (65 %): <b>simulators flatter</b>, which is why the real recordings matter.</p>
+      <p class="mini"><b><code>fake_board.py</code></b> serves the same HTTP API as the board on 127.0.0.1 (device, wifi, sensing, events with heartbeats, the Origin check, PATCH, calibration). <code>python fake_board.py</code> + <code>wifi_radar.py --host 127.0.0.1</code> exercises the real network code; the tests use it too.</p>
+    </div>
+  </div>
+
+<!-- ======================================================= 09 -->
+  <div class="chapter-head" style="margin-top:16px"><div class="num">09</div><div class="t"><div class="eyebrow">session_logger.py · plot_session.py · dashboard.py</div><h2>Logs, charts, dashboard</h2></div></div>
+  <div class="grid2">
+    <div>
+      <h3>CSV files (open in Excel)</h3>
+      <p class="mini"><b><code>logs/session_YYYYMMDD_HHMMSS.csv</code></b>, one row per reading (≈ 4/s, plus one "no data" row per second while blind): <code>time, t, source, truth, label, state, score, threshold, armed, sensor, level, rule, title, risk, risk_label, motion_s, quiet_s, still_s, mean_score, classifier</code>. <code>truth</code> is the simulator's ground truth (empty for the board).</p>
+      <p class="mini"><b><code>logs/events_….csv</code></b>, one row per headline change, plus NOTE rows (armed, snapshot, room): <code>time, t, level, rule, title, advice, reasons, risk, armed</code>.</p>
+      <p class="mini"><b>Recordings</b> (<code>--record LABEL</code>) use the session format, saved as <code>recordings/LABEL_time.csv</code> or <code>environments/ROOM/recordings/</code>. The trainer only needs <code>t, label, state, score, threshold</code>.</p>
+      <p class="mini">Files are flushed every 2 s, so a crash loses at most 2 s. <code>plot_session.py</code> draws the overview (score, DSS band, risk) and the time spent per decision, stamped "real ESP32 data" or "SIMULATED DATA" from the <code>source</code> column.</p>
+    </div>
+    <div>
+      <h3>Dashboard</h3>
+      <p class="mini">One matplotlib figure made for a projector: score graph of the last 60 s with the threshold and MOTION shading; risk bar split by criterion; recent decisions; big decision panel coloured by level with the advice and the reasons; "facts the rules use" (connection, timers, average score, classifier). A matplotlib timer calls <code>step()</code> + <code>render()</code> every 250 ms. matplotlib's own shortcuts (s = save dialog, q = close…) are switched off so our keys work:</p>
+      <table class="compact">
+        <tr><td><span class="kbd">a</span> arm / disarm</td><td><span class="kbd">s</span> snapshot PNG</td><td><span class="kbd">t</span> Telegram test</td></tr>
+        <tr><td><span class="kbd">c</span> recalibrate</td><td><span class="kbd">m</span> fake walk (sim)</td><td><span class="kbd">q</span> quit</td></tr>
+      </table>
+      <p class="mini">An ALERT saves a snapshot automatically and attaches it to the Telegram message. The fonts (DejaVu) ship with matplotlib, so the window looks the same on Windows and Linux.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= 10 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">10</div><div class="t"><div class="eyebrow">telegram_alert.py · telegram_setup.py</div><h2>Telegram</h2></div></div>
+  <div class="grid2">
+    <div>
+      <ul class="mini">
+        <li><b>When</b>: every <code>new_alerts</code> decision from the DSS (WARNING or ALERT, cool-down 60 s per rule and level): R1 INTRUDER (with dashboard photo), R4 SENSOR FAULT, R5 LONG STILLNESS. Key <span class="kbd">t</span> sends a test.</li>
+        <li><b>How</b>: <code>sendMessage</code> / <code>sendPhoto</code> of the Bot API in a <b>separate daemon thread</b>, 10–20 s timeout, so a slow or missing internet connection never freezes the radar. Errors are translated (401 wrong token, "chat not found", no internet).</li>
+        <li><b>Secrets</b>: <code>telegram_setup.py</code> asks for the token (hidden input), checks it with <code>getMe</code>, finds the chat id with <code>getUpdates</code>, sends a test, and saves both to a private file <b>outside the project</b>: <code>~/.config/wifi_radar/telegram.env</code> (Linux, mode 600) or <code>%APPDATA%\wifi_radar\telegram.env</code> (Windows). Environment variables override the file. The token can therefore never end up in the zip, the report or the slides.</li>
+        <li><b>Internet</b>: alerts need the phone hotspot to have <b>mobile data on</b>.</li>
+      </ul>
+    </div>
+    <div>
+<pre>🚨 WiFi Radar ALERT: INTRUDER
+Action: Check the room now (alert sent)
+Why:
+• system is ARMED (nobody should be here)
+• motion score 1.00 &gt; threshold 0.50
+• motion for 3.0 s (rule needs 3 s)
+Risk: 70/100 (HIGH)
+12:19:13</pre>
+      <p class="mini">Message format (<code>format_decision</code>): the same reasons as the dashboard. Step-by-step setup for teammates: <b>Telegram_Setup_Guide.pdf</b>.</p>
+    </div>
+  </div>
+
+<!-- ======================================================= 11 -->
+  <div class="chapter-head" style="margin-top:16px"><div class="num">11</div><div class="t"><div class="eyebrow">tests/ · python -m pytest -q</div><h2>Tests</h2></div></div>
+  <p class="lead">36 automated tests, about 8 seconds, no hardware. Run them after every change: <code>radar.bat -m pytest -q</code> (Windows) or <code>./radar.sh -m pytest -q</code> (Linux), or menu option 10.</p>
+  <table class="compact">
+    <tr><th>File</th><th class="num">Tests</th><th>What they prove</th></tr>
+    <tr><td><code>test_decision_engine.py</code></td><td class="num">19</td><td>Timer grace period; R1 needs N s, survives one idle reading, latches then clears, disarming clears it; R3 when disarmed; R2 after M s and motion restarts its clock; a still person is not called empty and triggers R5 (score clue or classifier label); R5 can be switched off; R4 after K s, "calibrating" is INFO, recovery restarts the quiet clock; one notification per cool-down, OK/INFO never notified; risk weights and labels, blind-while-armed, night criterion.</td></tr>
+    <tr><td><code>test_sources.py</code></td><td class="num">8</td><td>Simulator rate (4/s), empty room has no motion, sensor-loss gap, arm controls; SSE parser incl. heartbeat and multi-line data; plain-English errors; the real client reads events from <code>fake_board.py</code> over TCP; an unreachable board reports "disconnected".</td></tr>
+    <tr><td><code>test_app.py</code></td><td class="num">2</td><td>End to end: the demo story through the whole app fires R1–R5, writes both CSVs (&gt; 800 rows) and the charts; Telegram message format and missing-setting messages.</td></tr>
+    <tr><td><code>test_environments.py</code></td><td class="num">7</td><td>Best-cut maths; room names are validated (no <code>../</code>); a board threshold is suggested only for a noisy empty room; a simulated room trains (&gt; 70 %), is listed, and is used by the app (model + NOTE in the log); a second round adds data; <code>--record --env</code> writes into the room; an unknown room explains what to run.</td></tr>
+  </table>
+
+</section>
+
+<!-- ======================================================= 12 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">12</div><div class="t"><div class="eyebrow">setup_env.py · portable.py · launchers · NEW</div><h2>Setup &amp; portability (Windows + Linux)</h2></div></div>
+  <div class="grid2">
+    <div>
+      <h3>What <code>setup_env.py</code> does</h3>
+      <p class="mini">Runs with any Python ≥ 3.9 and only the standard library, so it works before anything is installed. Each check prints [OK], [FIX], [WARN] or [FAIL] with the fix.</p>
+      <ol class="mini">
+        <li>Python version and <b>Tk</b> (needed for the window).</li>
+        <li><b>.venv</b>: creates it, or recreates it if it was copied from another OS (a Linux <code>.venv/bin</code> is useless on Windows and the reverse).</li>
+        <li><b>Packages</b> from <code>requirements.txt</code> (needs internet once).</li>
+        <li>Folders exist and are writable.</li>
+        <li><b>Models</b>: each <code>.pkl</code> is loaded with warnings as errors; if missing or made with another scikit-learn version, it is <b>retrained from its recordings</b> (that's why recordings ship in the zip).</li>
+        <li>A 20 s simulator run of the real app (logs to a temp folder) and the 36 tests.</li>
+        <li>Optional: Telegram status, <code>--usb</code>, <code>--board</code>.</li>
+      </ol>
+      <p class="mini">Options: <code>--check</code> (change nothing), <code>--quick</code> (no tests), <code>--retrain</code>.</p>
+      <div class="callout warn"><div class="ttl"><span class="icon">!</span>Honest status</div><p class="mini">Everything was tested on Ubuntu (setup from the zip in a clean folder, 36 tests, app, menu). The Windows code paths were written carefully but <b>not yet run on a Windows PC</b>: that is test W1–W4 in <i>Remaining_Tests.pdf</i>.</p></div>
+    </div>
+    <div>
+      <h3>What was different on Windows</h3>
+      <table class="compact">
+        <tr><th>Issue</th><th>Solution</th></tr>
+        <tr><td><code>check_usb.py</code> used Linux-only <code>grp</code>, <code>lsusb</code>, <code>/dev/tty*</code></td><td>pyserial lists ports on every OS; Windows asks PowerShell for USB devices <i>without a driver</i> and links the right driver (CH343 for our CH9102 board, CP210x, CH340)</td></tr>
+        <tr><td>venv paths (<code>bin</code> vs <code>Scripts</code>)</td><td><code>portable.venv_python()</code>, launchers per OS</td></tr>
+        <tr><td>Old console code pages can't print ≥ · ✅</td><td><code>fix_console()</code>: UTF-8 with replacement</td></tr>
+        <tr><td>Secret file location</td><td><code>%APPDATA%\wifi_radar</code></td></tr>
+        <tr><td><code>export</code> hints</td><td><code>set</code> / PowerShell hints</td></tr>
+        <tr><td>PDF builders used <code>file://</code> + Linux Chrome names</td><td><code>Path.as_uri()</code>, Chrome or Edge on Windows</td></tr>
+        <tr><td>Files opened without encoding</td><td><code>encoding="utf-8"</code> everywhere</td></tr>
+        <tr><td>Flashing needs Web Serial</td><td>Chrome or Edge (both work on Windows)</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>The launchers</h3>
+  <table class="compact">
+    <tr><th>Windows</th><th>Linux</th><th>What it does</th></tr>
+    <tr><td><code>SETUP_WINDOWS.bat</code></td><td><code>./setup_linux.sh</code></td><td>Finds Python (<code>py -3</code>, then <code>python</code>; opens python.org if there is none) and runs <code>setup_env.py</code>. Safe to run again at any time: it only repairs what is missing.</td></tr>
+    <tr><td><code>START_WINDOWS.bat</code></td><td><code>./start_linux.sh</code></td><td>Runs the setup first if <code>.venv</code> is missing, then opens <code>menu.py</code> with the project's Python.</td></tr>
+    <tr><td><code>radar.bat SCRIPT ARGS</code></td><td><code>./radar.sh SCRIPT ARGS</code></td><td>Runs any script with the project's Python without activating anything, e.g. <code>radar.bat wifi_radar.py --sim --demo</code>.</td></tr>
+  </table>
+  <p class="mini">The <code>.bat</code> files use Windows line endings (CRLF) and <code>cd /d "%~dp0"</code>, so they work from any folder, including paths with spaces. The zip contains no <code>.venv</code>: every PC builds its own, because a virtual environment cannot be moved between computers or operating systems.</p>
+</section>
+
+<!-- ======================================================= 13 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">13</div><div class="t"><div class="eyebrow">Evidence from the real board</div><h2>Real results so far</h2></div></div>
+  <div class="grid2">
+    <div>
+      <table class="compact">
+        <tr><th>Date</th><th>What</th><th>Result</th></tr>
+        <tr><td>30 Nov</td><td>flash, hotspot, find board</td><td>works (CH9102 board, <code>/dev/ttyACM0</code>)</td></tr>
+        <tr><td>30 Nov</td><td>5-min live session</td><td>R3 on walking, intruder demo</td></tr>
+        <tr><td>30 Nov</td><td>recordings 2×empty, still, walking</td><td>classifier 65 % vs 48 %</td></tr>
+        <tr><td>1 Dec</td><td>15-min live session</td><td>R3, R4 calibrating, <b>R1 INTRUDER 3.6 s after arming, risk 70</b>, R4 SENSOR FAULT when the data stopped</td></tr>
+        <tr><td>1 Dec</td><td>room profile <code>home</code></td><td>presence cut tuned: 96 % still caught, 82 % empty clean</td></tr>
+      </table>
+      <p class="mini">On 1 Dec the board's data stopped after about 7 minutes (laptop or board left the hotspot). R4 SENSOR FAULT then held for the rest of the session with the risk at 20 ("blind"): the system knew it was blind, as designed.</p>
+    </div>
+    <figure><img class="shot" src="../snapshots/intruder_20261201_121913.png"><figcaption><span class="realtag">REAL DATA</span> The automatic snapshot of the 1 Dec INTRUDER alert (the same picture goes to Telegram).</figcaption></figure>
+  </div>
+  <figure><img src="../charts/session_20261201_121239/session_overview.png"><figcaption><span class="realtag">REAL DATA</span> 1 Dec session: score, DSS headline band (green R3, blue R4 calibrating, red R1, orange R4 fault), risk.</figcaption></figure>
+</section>
+
+<!-- ======================================================= 14 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">14</div><div class="t"><div class="eyebrow">Recipes</div><h2>How to extend it</h2></div></div>
+  <div class="grid2">
+    <div>
+      <h3>Add a rule (example: R6 "door left open at night")</h3>
+<pre><span class="k"># config.py</span>
+ACTIVITY_AT_NIGHT_S = 60
+
+<span class="k"># decision_engine.py, in update(), with the other rules</span>
+if (sensor_ok and not self.armed and motion_s &gt;= self.night_activity
+        and is_night(now, self.night_hours)):
+    decisions.append(Decision(
+        WARNING, "R6", "NIGHT ACTIVITY", "Is someone working late?",
+        [f"motion for {motion_s:.0f} s at night while DISARMED"]))</pre>
+      <p class="mini">Then: pass the setting in <code>__init__</code> and <code>from_config</code>, add a test in <code>test_decision_engine.py</code> (feed readings, assert the rule), and mention it in the report's rules table. The dashboard, log and Telegram pick it up automatically.</p>
+      <h3>Add a classifier feature</h3>
+      <p class="mini">Add it to <code>FEATURES</code> and <code>window_features()</code> (same order), then retrain every model: <code>python setup_env.py --retrain</code>. Old models expect 10 features and will fail to predict until retrained.</p>
+    </div>
+    <div>
+      <h3>Add a simulator scenario</h3>
+<pre>SCENARIOS["lecture"] = [("fidget", 60), ("still", 120),
+                        ("walk", 10), ("empty", None)]</pre>
+      <p class="mini">Run it: <code>wifi_radar.py --sim --scenario lecture --demo</code>.</p>
+      <h3>Change the risk weights</h3>
+      <p class="mini">Edit <code>RISK_WEIGHTS</code>; the test <code>test_risk_weights_and_levels</code> checks the points and the LOW/MEDIUM/HIGH labels, so update it with the new numbers.</p>
+      <h3>Another notifier (e-mail, buzzer…)</h3>
+      <p class="mini">Write a class with <code>problem()</code> and <code>send(text, photo)</code> like <code>TelegramNotifier</code>, do the network work in a thread, and pass it to <code>RadarApp</code> in <code>build()</code>.</p>
+      <h3>Rebuild the documents</h3>
+      <p class="mini"><code>python docs_source/build_docs.py</code> (this report, guides, test sheets), <code>python report_source/build_report.py</code>, <code>python shopping_list/build.py</code>. All need Chrome or Edge; output goes to <code>documents/</code>.</p>
+      <div class="callout tip"><div class="ttl"><span class="icon">✓</span>Before you share a change</div><p class="mini">Tests pass · a 1-minute <code>--sim --demo</code> run looks right · new settings are in <code>config.py</code> with a comment · simulated numbers are labelled SIMULATED.</p></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ======================================================= 15 -->
+<section class="chapter">
+  <div class="chapter-head"><div class="num">15</div><div class="t"><div class="eyebrow">What is not done or not proven</div><h2>Limits &amp; open work</h2></div></div>
+  <div class="grid2">
+    <div>
+      <h3>Known limits</h3>
+      <ul class="mini">
+        <li>A person sitting perfectly still looks like an empty room to the board (like a PIR sensor). R5 and the classifier only partly fix this.</li>
+        <li>Classifier 65 % on one room, one day, one position. More rounds and more rooms are the cheapest improvement.</li>
+        <li>A busy classroom can show MOTION all the time; the fix is placement (corridor / doorway), "freeze 10 s", or a higher threshold.</li>
+        <li>The board accepts 2 live viewers; the Monitor tab takes one.</li>
+        <li>Range and through-wall performance are not measured yet.</li>
+        <li>Windows support is untested on a real Windows PC.</li>
+      </ul>
+  <h3>Sources</h3>
+  <ul class="sources">
+    <li>ESPectre firmware, API and algorithm documentation, Francesco Pace, github.com/francescopace/espectre (GPLv3), checked 30 Nov 2026.</li>
+    <li>scikit-learn RandomForestClassifier; matplotlib; requests; pyserial (project documentation).</li>
+    <li>Telegram Bot API, core.telegram.org/bots/api.</li>
+    <li>IEEE 802.11bf-2025, WLAN Sensing.</li>
+  </ul>
+    </div>
+    <div>
+      <h3>Who can do what next</h3>
+      <table class="compact">
+        <tr><th>Task</th><th>Sheet</th><th>Time</th></tr>
+        <tr><td>Setup + demo on a Windows laptop</td><td>W1–W4</td><td>30 min</td></tr>
+        <tr><td>Range 3/5/8 m and through a wall</td><td>H9–H11</td><td>30 min</td></tr>
+        <tr><td>Train the classroom profile</td><td>E1–E3</td><td>20 min</td></tr>
+        <tr><td>Classroom tests + timed rehearsal</td><td>C1–C7</td><td>45 min</td></tr>
+        <tr><td>Telegram on the demo phone</td><td>T1–T2</td><td>10 min</td></tr>
+      </table>
+      <p class="mini">Write the numbers on the printed sheets; they go into the report's results chapter afterwards.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

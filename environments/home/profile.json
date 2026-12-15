@@ -1,0 +1,65 @@
+{
+  "name": "home",
+  "created": "2026-12-01T18:50:21",
+  "updated": "2026-12-01T18:50:52",
+  "simulated": false,
+  "settings": {
+    "PRESENCE_MIN_RATIO": 0.011,
+    "BOARD_THRESHOLD": null
+  },
+  "measurements": {
+    "board_threshold": 0.5,
+    "seconds_recorded": {
+      "empty": 239.1,
+      "still": 119.6,
+      "walking": 119.3
+    },
+    "mean_score": {
+      "empty": 0.0543,
+      "still": 0.1255,
+      "walking": 0.4318
+    },
+    "motion_share": {
+      "empty": 0.049,
+      "still": 0.043,
+      "walking": 0.388
+    },
+    "empty_false_motion": 0.049,
+    "walking_detected": 0.388,
+    "presence": {
+      "cut_score": 0.0053,
+      "balanced_accuracy": 0.891,
+      "still_windows_caught": 0.964,
+      "empty_windows_clean": 0.818
+    }
+  },
+  "classifier": {
+    "file": "model.pkl",
+    "accuracy": 0.652,
+    "espectre_alone": 0.477,
+    "per_class": {
+      "empty": {
+        "precision": 0.977,
+        "recall": 0.636,
+        "f1-score": 0.771
+      },
+      "still": {
+        "precision": 0.58,
+        "recall": 0.879,
+        "f1-score": 0.699
+      },
+      "walking": {
+        "precision": 0.385,
+        "recall": 0.455,
+        "f1-score": 0.417
+      }
+    },
+    "train_windows": 319,
+    "test_windows": 132
+  },
+  "notes": [
+    "Still person vs empty room: a 10 s average >= 0.005 separates them in 89% of cases (balanced) -> PRESENCE_MIN_RATIO = 0.011.",
+    "Empty room is quiet (false motion 5% of readings): board threshold kept."
+  ],
+  "recordings": 4
+}
