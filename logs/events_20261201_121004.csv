@@ -1,3 +1,0 @@
-time,t,level,rule,title,advice,reasons,risk,armed
-2026-12-01 12:10:06.508,1796119806.508,OK,--,MONITORING,No action needed,no motion for 0 s; 'room empty' after 30 s,0,0
-2026-12-01 12:10:09.521,1796119809.522,WARNING,R4,SENSOR FAULT,Check the board's power and that it is on the hotspot,no data from the ESP32 for 5 s (limit 5 s) | the laptop cannot reach the board,20,0
